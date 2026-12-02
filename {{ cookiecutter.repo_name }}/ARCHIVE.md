@@ -1,7 +1,7 @@
 # Archive
 
-Directions within this idea that were tried or considered and then dropped, with the
-reason, so nobody tries them again by accident.
+Directions that were tried or considered and then dropped, with the
+reason.
 
 <!--
 ## Intraday horizons

@@ -30,7 +30,7 @@ make create_environment   # uv venv
 make requirements         # builds ../quant from source, then installs everything
 ```
 
-Put your `MONGODB_URI` in `.env` (ask the team lead; the file is git-ignored). After a `git pull`
+Put your `MONGODB_URI` in `.env` (ask the dev lead). After a `git pull`
 in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
 
 Other sibling repos (`features`, `oracle`, ...) are listed, commented out, in `pyproject.toml`.
@@ -43,9 +43,6 @@ All data is git-ignored.
 - **intermediate:** `data/intermediate`
 - **processed:** `data/processed`
 
-Experiment outputs live next to the raw data, in
-`~/Documents/Outliers/data/{{ cookiecutter.repo_name }}/experiments`.
-
 Paths and read/write helpers live in `{{ cookiecutter.module_name }}/config.py` and
 `{{ cookiecutter.module_name }}/dataset.py`.
 
@@ -57,10 +54,10 @@ make run E=003                          # runs experiments/003-*/run.py
 ```
 
 Each experiment has a `run.py` whose docstring states its question and starts with
-`Explore:` or `Test:`, a `config.toml`, and a `reports/` folder for the small figures and
-tables cited in `LOG.md` or `IDEA.md`. Each run writes `outputs/run.json` (commit, config).
-Heavy outputs go to `outputs/`, a git-ignored link to
-`~/Documents/Outliers/data/{{ cookiecutter.repo_name }}/experiments/NNN-name`.
+`Explore:` or `Test:`, a `config.toml`, and a `reports/` folder for the reports that
+explain the experiment (Markdown, HTML, PDF). Everything else goes to `outputs/`, whose
+contents are git-ignored; each run writes `outputs/run.json` (commit, config) there. To track a
+result in `outputs/`, add it with `git add -f`.
 
 Experiments import from `{{ cookiecutter.module_name }}`, never from each other: code used by
 a second experiment moves into the package.
@@ -71,7 +68,7 @@ a second experiment moves into the package.
 ├── IDEA.md            <- Hypothesis, definitions, splits, verdict, references
 ├── LOG.md             <- Human-only, append-only research log
 ├── METHOD.md          <- How we work
-├── GLOSSARY.md        <- Terms specific to this idea
+├── GLOSSARY.md        <- Terms specific to this project
 ├── ARCHIVE.md         <- Dropped directions and why
 ├── CLAUDE.md          <- Rules for AI agents (.claude/settings.json enforces the LOG rule)
 ├── Makefile           <- `make requirements`, `make experiment`, `make run`, `make test`, ...
@@ -82,8 +79,8 @@ a second experiment moves into the package.
 │   └── NNN-name
 │       ├── run.py
 │       ├── config.toml
-│       ├── reports    <- Small figures and tables (tracked)
-│       └── outputs    <- Link to heavy outputs outside the repo (git-ignored)
+│       ├── reports    <- Explanation of the experiment and results: md, html, pdf (tracked)
+│       └── outputs    <- models, tables
 ├── tests
 └── {{ cookiecutter.module_name }}
     ├── config.py      <- Paths and configuration

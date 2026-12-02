@@ -46,9 +46,29 @@ def test_idea_layout(project):
     assert (template / "run.py").is_file()
     assert (template / "config.toml").is_file()
     assert (template / "reports").is_dir()
+    assert (template / "outputs" / ".gitkeep").is_file()
     for gone in ("models", "reports", "references", "notebooks"):
         assert not (project / gone).exists(), gone
-    assert "/experiments/*/outputs" in (project / ".gitignore").read_text().splitlines()
+
+
+def test_experiment_outputs_are_ignored_but_folder_is_kept(project, tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(project, copy)
+    subprocess.run(["git", "init", "-q"], cwd=copy, check=True)
+    outputs = copy / "experiments" / "001-demo" / "outputs"
+    outputs.mkdir(parents=True)
+    for name in (".gitkeep", "model.pkl", "results.csv"):
+        (outputs / name).touch()
+    (copy / "experiments" / "001-demo" / "reports").mkdir()
+    (copy / "experiments" / "001-demo" / "reports" / "report.md").touch()
+
+    def ignored(rel):
+        return subprocess.run(["git", "check-ignore", "-q", rel], cwd=copy).returncode == 0
+
+    assert ignored("experiments/001-demo/outputs/model.pkl")
+    assert ignored("experiments/001-demo/outputs/results.csv")
+    assert not ignored("experiments/001-demo/outputs/.gitkeep")
+    assert not ignored("experiments/001-demo/reports/report.md")
 
 
 @pytest.mark.parametrize(

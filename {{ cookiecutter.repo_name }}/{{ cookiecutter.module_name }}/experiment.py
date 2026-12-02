@@ -1,8 +1,8 @@
 """Paths, config and run records for experiments in ``experiments/NNN-short-name/``.
 
-Each experiment keeps its code, ``config.toml`` and small ``reports/`` in the repo. Heavy
-outputs (models, predictions, logs) go to ``EXPERIMENT_OUTPUTS_DIR/<name>``, outside the
-repo; ``experiments/<name>/outputs`` is a git-ignored symlink to it.
+Each experiment keeps its code, ``config.toml`` and ``reports/`` (reports explaining the
+experiment: Markdown, HTML, PDF) in the repo. Other outputs (models, predictions, logs) go
+to ``outputs/``, whose contents are git-ignored.
 """
 
 from dataclasses import dataclass
@@ -13,7 +13,7 @@ import subprocess
 import tomllib
 from typing import Any
 
-from {{ cookiecutter.module_name }}.config import EXPERIMENT_OUTPUTS_DIR, PROJ_ROOT
+from {{ cookiecutter.module_name }}.config import PROJ_ROOT
 
 
 @dataclass(frozen=True)
@@ -21,29 +21,23 @@ class ExperimentPaths:
     """Locations of one experiment."""
 
     root: Path  # experiments/<name>/ (tracked)
-    reports: Path  # experiments/<name>/reports/ (tracked, keep small)
-    outputs: Path  # EXPERIMENT_OUTPUTS_DIR/<name>/ (outside the repo)
+    reports: Path  # experiments/<name>/reports/ (tracked)
+    outputs: Path  # experiments/<name>/outputs/ (contents git-ignored)
 
     @property
     def name(self) -> str:
         return self.root.name
 
 
-def experiment_paths(
-    script: str | Path, outputs_root: Path = EXPERIMENT_OUTPUTS_DIR
-) -> ExperimentPaths:
+def experiment_paths(script: str | Path) -> ExperimentPaths:
     """Return (and create) the paths of the experiment that contains `script`.
 
-    Call it as ``experiment_paths(__file__)``. Also links ``<root>/outputs`` to the
-    outputs folder, so outputs are browsable next to the code.
+    Call it as ``experiment_paths(__file__)``.
     """
     root = Path(script).resolve().parent
-    paths = ExperimentPaths(root=root, reports=root / "reports", outputs=outputs_root / root.name)
+    paths = ExperimentPaths(root=root, reports=root / "reports", outputs=root / "outputs")
     paths.reports.mkdir(exist_ok=True)
-    paths.outputs.mkdir(parents=True, exist_ok=True)
-    link = root / "outputs"
-    if not link.exists() and not link.is_symlink():
-        link.symlink_to(paths.outputs, target_is_directory=True)
+    paths.outputs.mkdir(exist_ok=True)
     return paths
 
 

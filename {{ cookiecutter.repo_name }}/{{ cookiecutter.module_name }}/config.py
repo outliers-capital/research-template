@@ -11,11 +11,10 @@ logger.info(f"PROJ_ROOT path is: {PROJ_ROOT}")
 
 PROJECT_NAME = "{{ cookiecutter.repo_name }}"
 
-# Raw (cached) data and experiment outputs live outside the repo, following the quant
-# convention: ~/Documents/Outliers/data/<research-project>
+# Raw (cached) data lives outside the repo, following the quant convention:
+# ~/Documents/Outliers/data/<research-project>
 # (the root can be moved with the OUTLIERS_DATA_DIR environment variable).
 RAW_DATA_DIR = DATA_CACHE_DIR / PROJECT_NAME
-EXPERIMENT_OUTPUTS_DIR = RAW_DATA_DIR / "experiments"
 
 # Intermediate and processed data stay inside the repo (git-ignored).
 DATA_DIR = PROJ_ROOT / "data"

@@ -6,8 +6,8 @@ Outliers Capital. Generated projects depend on [`quant`](https://github.com/outl
 
 One repo per research idea. The idea and its record live at the root (`IDEA.md`, a
 human-only `LOG.md`, `METHOD.md`, `GLOSSARY.md`, `ARCHIVE.md`); the work that tests it
-lives in numbered `experiments/NNN-name/` folders, whose heavy outputs are kept outside the
-repo. See the generated `README.md` for the full layout.
+lives in numbered `experiments/NNN-name/` folders, each with a tracked `reports/` and a
+git-ignored `outputs/`. See the generated `README.md` for the full layout.
 
 Forked from [cookiecutter-data-science](https://github.com/drivendataorg/cookiecutter-data-science)
 by DrivenData and cut down to the essentials. Original license (MIT) preserved in `LICENSE`.
