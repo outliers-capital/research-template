@@ -40,7 +40,12 @@ quant = { path = "../quant", editable = true }
 [tool.ruff]
 line-length = 99
 src = ["{{ cookiecutter.module_name }}"]
-include = ["pyproject.toml", "{{ cookiecutter.module_name }}/**/*.py", "tests/**/*.py"]
+include = [
+    "pyproject.toml",
+    "{{ cookiecutter.module_name }}/**/*.py",
+    "experiments/**/*.py",
+    "tests/**/*.py",
+]
 
 [tool.ruff.lint]
 extend-select = ["I"]  # Add import sorting

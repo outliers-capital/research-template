@@ -1,6 +1,9 @@
 # Data
 /data/
 
+# Experiment outputs (links to folders outside the repo)
+/experiments/*/outputs
+
 # Mac OS-specific storage files
 .DS_Store
 

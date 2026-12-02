@@ -11,20 +11,19 @@ logger.info(f"PROJ_ROOT path is: {PROJ_ROOT}")
 
 PROJECT_NAME = "{{ cookiecutter.repo_name }}"
 
-# Raw (cached) data is shared across projects and lives outside the repo, following the
-# quant convention: ~/Documents/Outliers/data/<research-project>
+# Raw (cached) data and experiment outputs live outside the repo, following the quant
+# convention: ~/Documents/Outliers/data/<research-project>
 # (the root can be moved with the OUTLIERS_DATA_DIR environment variable).
 RAW_DATA_DIR = DATA_CACHE_DIR / PROJECT_NAME
+EXPERIMENT_OUTPUTS_DIR = RAW_DATA_DIR / "experiments"
 
 # Intermediate and processed data stay inside the repo (git-ignored).
 DATA_DIR = PROJ_ROOT / "data"
 INTERMEDIATE_DATA_DIR = DATA_DIR / "intermediate"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 
-MODELS_DIR = PROJ_ROOT / "models"
-
-REPORTS_DIR = PROJ_ROOT / "reports"
-FIGURES_DIR = REPORTS_DIR / "figures"
+# One folder per experiment: experiments/NNN-short-name/
+EXPERIMENTS_DIR = PROJ_ROOT / "experiments"
 
 # If tqdm is installed, configure loguru with tqdm.write
 # https://github.com/Delgan/loguru/issues/135

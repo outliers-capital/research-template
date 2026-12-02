@@ -4,6 +4,8 @@ These do not install the generated project (that compiles ../quant); see the
 generated project's own tests for that.
 """
 
+import json
+import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -35,6 +37,43 @@ def test_names_are_derived(project):
     assert (project / "my_test_project" / "__init__.py").is_file()
     assert (project / "my_test_project" / "config.py").is_file()
     assert (project / "my_test_project" / "dataset.py").is_file()
+
+
+def test_idea_layout(project):
+    for doc in ("IDEA.md", "LOG.md", "METHOD.md", "GLOSSARY.md", "ARCHIVE.md", "CLAUDE.md"):
+        assert (project / doc).is_file(), doc
+    template = project / "experiments" / "_template"
+    assert (template / "run.py").is_file()
+    assert (template / "config.toml").is_file()
+    assert (template / "reports").is_dir()
+    for gone in ("models", "reports", "references", "notebooks"):
+        assert not (project / gone).exists(), gone
+    assert "/experiments/*/outputs" in (project / ".gitignore").read_text().splitlines()
+
+
+@pytest.mark.parametrize(
+    ("file_path", "blocked"),
+    [("/repo/LOG.md", True), ("LOG.md", True), ("/repo/IDEA.md", False), ("/repo/CATALOG.md", False)],
+)
+def test_claude_hook_blocks_edits_to_log(project, file_path, blocked):
+    settings = json.loads((project / ".claude" / "settings.json").read_text())
+    command = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    result = subprocess.run(
+        ["sh", "-c", command],
+        input=json.dumps({"tool_input": {"file_path": file_path}}),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == (2 if blocked else 0), result.stderr
+
+
+def test_make_experiment_numbers_sequentially(project, tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(project, copy)
+    for name in ("first", "second"):
+        subprocess.run(["make", "experiment", f"NAME={name}"], cwd=copy, check=True)
+    created = sorted(p.name for p in (copy / "experiments").iterdir())
+    assert created == ["001-first", "002-second", "_template"]
 
 
 def test_no_unrendered_jinja(project):

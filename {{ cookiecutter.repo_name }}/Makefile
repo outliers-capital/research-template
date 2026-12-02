@@ -51,6 +51,27 @@ test:
 	uv run pytest
 
 #################################################################################
+# EXPERIMENTS                                                                   #
+#################################################################################
+
+## New experiment from experiments/_template: make experiment NAME=short-name
+.PHONY: experiment
+experiment:
+	@test -n "$(NAME)" || { echo "Usage: make experiment NAME=short-name"; exit 1; }
+	@last=$$(ls experiments | grep -E '^[0-9]{3}-' | sort | tail -1 | cut -c1-3); \
+	next=$$(printf '%03d' $$((10#$${last:-0} + 1))); \
+	dir="experiments/$$next-$(NAME)"; \
+	cp -R experiments/_template "$$dir" && echo "Created $$dir"
+
+## Run an experiment by number: make run E=003
+.PHONY: run
+run:
+	@test -n "$(E)" || { echo "Usage: make run E=003"; exit 1; }
+	@set -- experiments/$(E)-*/run.py; \
+	if [ "$$#" -ne 1 ] || [ ! -f "$$1" ]; then echo "No single experiment matches $(E)"; exit 1; fi; \
+	uv run python "$$1"
+
+#################################################################################
 # Self Documenting Commands                                                     #
 #################################################################################
 
