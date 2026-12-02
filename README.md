@@ -9,6 +9,25 @@ by DrivenData and cut down to the essentials. Original license (MIT) preserved i
 
 ## Usage
 
+### On GitHub (recommended)
+
+1. Click **Use this template** → **Create a new repository** in `outliers-capital`. The repo
+   name becomes the project name. The description is used too.
+2. The **Initialize from template** workflow renders the project and opens a PR
+   (`initialize` branch). Review it, especially `author_name`, and merge it.
+3. Clone the repo next to your `quant/` checkout, then `cp .env.example .env` and follow the
+   generated README.
+
+If the workflow didn't run, start it from the repo's **Actions** tab. Org settings that help:
+
+- *Allow GitHub Actions to create and approve pull requests*. Without it, the branch
+  is still pushed, but you open the PR yourself.
+- An org secret `TEMPLATE_INIT_TOKEN` (fine-grained token with contents, pull requests
+  and workflows: write). Without it, the template's workflows stay in the new repo
+  (they do nothing there) because the default token can't change workflow files.
+
+### Locally with cookiecutter
+
 Run it from the folder that contains your `quant/` checkout:
 
 ```bash

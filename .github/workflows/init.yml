@@ -1,0 +1,98 @@
+# Runs once in a repo created from this template with GitHub's "Use this template":
+# renders the cookiecutter template and opens a PR with the generated project, so the
+# protected default branch only ever changes through a PR.
+#
+# Pushing a commit that changes .github/workflows needs a token with the `workflow`
+# scope, which the built-in GITHUB_TOKEN lacks. If the org secret TEMPLATE_INIT_TOKEN
+# is set (fine-grained PAT or app token: contents, pull requests and workflows: write),
+# the PR also removes the template's workflows. Otherwise they are kept; both are
+# no-ops outside the template repo and can be deleted by hand.
+name: Initialize from template
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  init:
+    if: >-
+      github.repository != 'outliers-capital/research-template' &&
+      (github.run_number == 1 || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: initialize
+      BASE: ${{ github.event.repository.default_branch }}
+      GH_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
+      HAS_INIT_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
+
+      - name: Check whether the repo still needs initializing
+        id: check
+        run: |
+          if [ ! -f cookiecutter.json ]; then
+            echo "Already initialized (no cookiecutter.json); nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "Branch '$BRANCH' already exists; merge or delete it first."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up uv
+        if: steps.check.outputs.skip == 'false'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Render the template
+        if: steps.check.outputs.skip == 'false'
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          DESCRIPTION: ${{ github.event.repository.description }}
+          AUTHOR: ${{ github.actor }}
+        run: |
+          keep=()
+          if [ "$HAS_INIT_TOKEN" != "true" ]; then keep=(--keep .github/workflows); fi
+          uv run --script .github/scripts/init_from_template.py \
+            --repo-name "$REPO_NAME" --description "$DESCRIPTION" --author "$AUTHOR" \
+            "${keep[@]}"
+
+      - name: Push the branch and open a PR
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -A
+          git commit -m "Initialize project from research-template"
+          git push -u origin "$BRANCH"
+
+          note=""
+          if [ "$HAS_INIT_TOKEN" != "true" ]; then
+            note="
+
+          The template workflows in \`.github/workflows/\` were kept (the default token cannot change workflow files). They do nothing here; delete them whenever you like."
+          fi
+          body="Generated from [research-template](https://github.com/outliers-capital/research-template).
+
+          After merging, clone this repo next to your \`quant\` checkout, then:
+
+          \`\`\`bash
+          cp .env.example .env      # fill in MONGODB_URI
+          make create_environment
+          make requirements
+          \`\`\`
+
+          Check \`author_name\` and \`description\` in \`pyproject.toml\` before merging.${note}"
+
+          if ! gh pr create --base "$BASE" --head "$BRANCH" \
+               --title "Initialize project from research-template" --body "$body"; then
+            echo "::warning::Could not open the PR (is 'Allow GitHub Actions to create and approve pull requests' enabled?). Open it by hand: ${{ github.server_url }}/${{ github.repository }}/compare/${BASE}...${BRANCH}"
+          fi
