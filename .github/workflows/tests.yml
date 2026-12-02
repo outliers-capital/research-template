@@ -13,6 +13,8 @@ on:
 
 jobs:
   tests:
+    # Template CI only; skipped in repos created from the template.
+    if: github.repository == 'outliers-capital/research-template'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
