@@ -1,8 +1,9 @@
 # Data
 /data/
 
-# Experiment outputs (links to folders outside the repo)
-/experiments/*/outputs
+# Experiment outputs: contents ignored, folder kept (track a result with `git add -f`)
+/experiments/*/outputs/*
+!/experiments/*/outputs/.gitkeep
 
 # Mac OS-specific storage files
 .DS_Store

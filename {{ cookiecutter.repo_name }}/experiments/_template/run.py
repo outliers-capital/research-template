@@ -18,8 +18,8 @@ def main() -> None:
     save_run_info(paths, config)
     logger.info(f"Running {paths.name} with {config}")
 
-    # Heavy outputs (models, predictions, logs) -> paths.outputs
-    # Figures and tables cited in LOG.md or IDEA.md -> paths.reports
+    # Models, predictions, logs -> paths.outputs (git-ignored)
+    # Reports explaining the experiment (md, html, pdf) -> paths.reports
 
 
 if __name__ == "__main__":
