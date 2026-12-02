@@ -1,61 +1,59 @@
-# {{cookiecutter.project_name}}
+# {{ cookiecutter.project_name }}
 
-<a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
-    <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
-</a>
+{{ cookiecutter.description }}
 
-{{cookiecutter.description}}
+## Setup
+
+This project expects [`quant`](https://github.com/outliers-capital/quant) to be cloned **next to it**:
+
+```text
+repos/
+├── quant/
+└── {{ cookiecutter.repo_name }}/
+```
+
+`quant` is a C++ extension and needs a compiler (Xcode CLT / clang on macOS). Then:
+
+```bash
+make create_environment   # uv venv
+make requirements         # builds ../quant from source, then installs everything
+```
+
+Put your `MONGODB_URI` in `.env` (ask the team lead; the file is git-ignored). After a `git pull`
+in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
+
+Other sibling repos (`features`, `oracle`, ...) are listed, commented out, in `pyproject.toml`.
+
+## Data
+
+All data is git-ignored.
+
+- **raw:** `~/Documents/Outliers/data/{{ cookiecutter.repo_name }}` (outside the repo; override the root with `OUTLIERS_DATA_DIR`)
+- **intermediate:** `data/intermediate`
+- **processed:** `data/processed`
+
+Paths and read/write helpers live in `{{ cookiecutter.module_name }}/config.py` and
+`{{ cookiecutter.module_name }}/dataset.py`.
 
 ## Project Organization
 
-```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
+```text
+├── Makefile           <- Convenience commands (`make requirements`, `make test`, ...)
+├── README.md
 ├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         {{ cookiecutter.module_name }} and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
+│   ├── intermediate   <- Intermediate data that has been transformed.
+│   └── processed      <- The final, canonical data sets for modeling.
+├── models             <- Trained and serialized models, predictions, or model summaries
+├── notebooks          <- Jupyter notebooks. Naming convention: a number (for ordering),
+│                         the creator's initials, and a short `-` delimited description,
+│                         e.g. `1.0-jac-initial-echoes-exploration`.
+├── pyproject.toml     <- Dependencies, uv sources and ruff configuration
+├── references         <- manuals, explanatory materials, sources of inspiration.
+├── reports            <- Generated analysis as HTML, PDF, etc.
 │   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── {{ cookiecutter.module_name }}   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes {{ cookiecutter.module_name }} a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+├── tests
+└── {{ cookiecutter.module_name }}
+    ├── __init__.py
+    ├── config.py      <- Paths and configuration
+    └── dataset.py     <- Raw cache and intermediate/processed data I/O
 ```
-
---------
-

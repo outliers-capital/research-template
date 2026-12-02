@@ -1,29 +1,50 @@
+"""Data locations and I/O for this project.
+
+Raw data is cached outside the repo, in ``RAW_DATA_DIR`` (quant's convention:
+``~/Documents/Outliers/data/<research-project>``). Intermediate and processed data live
+inside the repo and are stored as parquet.
+"""
+
 from pathlib import Path
 
-from loguru import logger
-from tqdm import tqdm
-import typer
+import polars as pl
+from quant.data import LocalStore
 
-from {{ cookiecutter.module_name }}.config import PROCESSED_DATA_DIR, RAW_DATA_DIR
+from {{ cookiecutter.module_name }}.config import (
+    INTERMEDIATE_DATA_DIR,
+    PROCESSED_DATA_DIR,
+    RAW_DATA_DIR,
+)
 
-app = typer.Typer()
-
-
-@app.command()
-def main(
-    # ---- REPLACE DEFAULT PATHS AS APPROPRIATE ----
-    input_path: Path = RAW_DATA_DIR / "dataset.csv",
-    output_path: Path = PROCESSED_DATA_DIR / "dataset.csv",
-    # ----------------------------------------------
-):
-    # ---- REPLACE THIS WITH YOUR OWN CODE ----
-    logger.info("Processing dataset...")
-    for i in tqdm(range(10), total=10):
-        if i == 5:
-            logger.info("Something happened for iteration 5.")
-    logger.success("Processing dataset complete.")
-    # -----------------------------------------
+# Project-scoped raw cache. Layout: <RAW_DATA_DIR>/YYYY-MM-DD/<KEY>.jsonl.zst
+raw_store = LocalStore(base_dir=RAW_DATA_DIR)
 
 
-if __name__ == "__main__":
-    app()
+def _parquet_path(directory: Path, name: str) -> Path:
+    return directory / f"{name}.parquet"
+
+
+def save_intermediate(df: pl.DataFrame, name: str) -> Path:
+    """Write `df` to ``data/intermediate/<name>.parquet``."""
+    path = _parquet_path(INTERMEDIATE_DATA_DIR, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.write_parquet(path)
+    return path
+
+
+def load_intermediate(name: str) -> pl.DataFrame:
+    """Read ``data/intermediate/<name>.parquet``."""
+    return pl.read_parquet(_parquet_path(INTERMEDIATE_DATA_DIR, name))
+
+
+def save_processed(df: pl.DataFrame, name: str) -> Path:
+    """Write `df` to ``data/processed/<name>.parquet``."""
+    path = _parquet_path(PROCESSED_DATA_DIR, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.write_parquet(path)
+    return path
+
+
+def load_processed(name: str) -> pl.DataFrame:
+    """Read ``data/processed/<name>.parquet``."""
+    return pl.read_parquet(_parquet_path(PROCESSED_DATA_DIR, name))
