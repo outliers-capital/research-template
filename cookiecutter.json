@@ -1,3 +1,7 @@
 {
-    "DEPRECATED": "Use of the `cookiecutter` command is deprecated. Please use `ccds` in place of `cookiecutter`. To continue using the deprecated template, use `cookiecutter ... -c v1`."
+    "project_name": "my-research",
+    "repo_name": "{{ cookiecutter.project_name.lower().replace(' ', '-').replace('_', '-') }}",
+    "module_name": "{{ cookiecutter.repo_name.replace('-', '_') }}",
+    "author_name": "Your name",
+    "description": "A short description of the research project."
 }
