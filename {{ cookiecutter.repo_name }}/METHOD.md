@@ -56,3 +56,11 @@ What tends to help:
   much stronger than one found on the first.
 - For time series, estimate uncertainty with a block bootstrap, not an ordinary one.
 - A surprise in a test is not a failure: go back to exploring, and say so in `LOG.md`.
+
+## Other good rules of thumb
+
+- Don't reinvent the wheel. See if someone has already solved (part of) your
+problem.
+- Keep research inquiries bounded and well scoped. Save interesting ideas for later sessions, don't let them disturb the current project.
+- After an idea is discarded or refined, make sure to purge, trim, and
+update the shared code. Discarded code stays on the branch it was written.
