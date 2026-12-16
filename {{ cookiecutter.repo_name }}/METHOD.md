@@ -19,18 +19,20 @@ is one question, with its own `IDEA.md`, `LOG.md` and experiments in `studies/<n
                 └─────── surprise, failure, new question ┘
 ```
 
-Go around as often as you need. This shape is a default. Use your judgement to skip, reorder
-or shrink any part.
+This shape is a default. Use your judgement to skip, reorder or shrink any part. Iterate within
+exploration as much as you like. Each trip through `test` uses up test data, so go there when
+you have something worth testing.
 
 **Frame.** Start `IDEA.md`: the question, the trading decision it could inform, and the data
 you'll use. It can be rough.
-- Set the test data aside before you explore. Split in time order by default.
+- Set the test data aside before you explore. Split in time order by default. If you have
+  enough history, keep a second test period in reserve.
 - Don't reinvent the wheel. See whether someone has already solved (part of) the problem.
 - Get data you can trust: check for gaps, duplicates, wrong
   timestamps and outliers.
 
-**Explore.** where the idea and the hypothesis take shape. Aim for a **working**
-**definition**: a version of the idea you can measure. Until you have it, you don't yet
+**Explore.** Where the idea and the hypothesis take shape. Aim for a **working
+definition**: a version of the idea you can measure. Until you have it, you don't yet
 know what you're testing.
 > Good mathematicians prove theorems. Great ones make conjectures. The greatest write
 > definitions.
@@ -41,6 +43,7 @@ measure it. Stick your neck out.
 
 **Test.** Run it on the test data, and compare against something, whatever makes sense for
 the study: a simpler baseline, a placebo (shuffled signal, fake event dates), a control group.
+Then mark the period as used in `IDEA.md`.
 
 **Decide.** Use it, go around again, or drop it. Judge it on the success metric in `IDEA.md`:
 an alpha on its predictive power, a full strategy on PnL after costs. Update "Where it stands"
@@ -69,14 +72,12 @@ data.
    study.
 3. **No lookahead.** Use point-in-time data only: nothing a model could not have known
    at that moment.
-4. **Report uncertainty.** Every result comes with an estimate of how far off it could be.
-   Market data is autocorrelated, so ordinary error bars are too narrow: use a block
-   bootstrap or similar.
-5. **The repo tells the whole story.** Nothing needed to follow the work lives only in your
-   head or in a chat session. Starting from a clean clone, someone new can:
-   - **understand it** from `IDEA.md`, `GLOSSARY.md` and the reports;
-   - **reproduce** every dataset, figure and table behind the reports, with
-     `make requirements` and `make run STUDY=name E=NNN`.
+4. **Report uncertainty.** Conclusions come with a sense of how far off they could be:
+   an error bar, the spread across periods or instruments, or a comparison with a placebo.
+   Be wary of narrow error bars: market data is autocorrelated.
+5. **The repo tells the story.** Someone new should be able to understand what was done and
+   why from `IDEA.md`, `GLOSSARY.md` and the reports, and rerun the results that the
+   conclusions rest on (`make requirements`, `make run STUDY=name E=NNN`).
 
 ## Conventions
 
