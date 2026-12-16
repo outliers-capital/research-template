@@ -2,16 +2,16 @@
 
 {{ cookiecutter.description }}
 
-**Status:** exploring. Keep this line current; point it at the latest relevant `LOG.md` entry.
+**Status:** exploring. Keep this line current; details in `IDEA.md`, under "Where it stands".
 
 ## Start here
 
-1. `IDEA.md`: hypothesis, definitions, data splits, verdict, references
+1. `IDEA.md`: hypothesis, definitions, data splits, where it stands, references
 2. `METHOD.md`: how we do research
 3. `GLOSSARY.md`: project-specific terms
-4. `LOG.md`: decisions, results and ideas; append-only, written by humans only
+4. `LOG.md`: the researcher's notebook, written by humans only
 5. `ARCHIVE.md`: directions that were dropped, and why
-6. `experiments/`: the code behind each `LOG.md` entry, by number
+6. `experiments/`: code and reports, by number
 
 ## Setup
 
