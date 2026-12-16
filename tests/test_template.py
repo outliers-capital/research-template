@@ -57,7 +57,7 @@ def test_experiment_outputs_are_ignored_but_folder_is_kept(project, tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=copy, check=True)
     outputs = copy / "experiments" / "001-demo" / "outputs"
     outputs.mkdir(parents=True)
-    for name in (".gitkeep", "model.pkl", "results.csv"):
+    for name in (".gitkeep", "run.json", "model.pkl", "results.csv"):
         (outputs / name).touch()
     (copy / "experiments" / "001-demo" / "reports").mkdir()
     (copy / "experiments" / "001-demo" / "reports" / "report.md").touch()
@@ -68,6 +68,7 @@ def test_experiment_outputs_are_ignored_but_folder_is_kept(project, tmp_path):
     assert ignored("experiments/001-demo/outputs/model.pkl")
     assert ignored("experiments/001-demo/outputs/results.csv")
     assert not ignored("experiments/001-demo/outputs/.gitkeep")
+    assert not ignored("experiments/001-demo/outputs/run.json")
     assert not ignored("experiments/001-demo/reports/report.md")
 
 
