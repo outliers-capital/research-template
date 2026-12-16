@@ -3,7 +3,11 @@
 #################################################################################
 
 PROJECT_NAME = {{ cookiecutter.repo_name }}
+MODULE_NAME = {{ cookiecutter.module_name }}
 PYTHON_VERSION = 3.11
+
+# The recipes below use bash features that the default shell on Linux may lack
+SHELL := /bin/bash
 
 #################################################################################
 # COMMANDS                                                                      #
@@ -51,24 +55,58 @@ test:
 	uv run pytest
 
 #################################################################################
-# EXPERIMENTS                                                                   #
+# STUDIES AND EXPERIMENTS                                                       #
 #################################################################################
 
-## New experiment from experiments/_template: make experiment NAME=short-name
+# Sets $$study to STUDY or, when it is empty, to the only study there is
+define find_study
+studies=$$(find studies -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's|.*/||' | sort); \
+if [ -z "$$studies" ]; then echo "No studies yet. Create one with: make study NAME=short-name" >&2; exit 1; fi; \
+study="$(STUDY)"; \
+if [ -z "$$study" ] && [ "$$(echo "$$studies" | wc -l)" -eq 1 ]; then study="$$studies"; fi; \
+if [ -z "$$study" ]; then printf 'Choose a study with STUDY=name:\n%s\n' "$$studies" >&2; exit 1; fi; \
+if ! echo "$$studies" | grep -qxF -- "$$study"; then \
+	printf 'There is no study "%s". Studies:\n%s\n' "$$study" "$$studies" >&2; exit 1; \
+fi
+endef
+
+## New study from templates/study: make study NAME=short-name
+.PHONY: study
+study:
+	@name="$(NAME)"; dir="studies/$$name"; module="$(MODULE_NAME)/$${name//-/_}.py"; \
+	if ! [[ "$$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$$ ]]; then \
+		echo "Usage: make study NAME=short-name (lowercase letters, digits and hyphens)" >&2; exit 1; \
+	fi; \
+	if [ -e "$$dir" ]; then echo "$$dir already exists" >&2; exit 1; fi; \
+	if [ -e "$$module" ]; then echo "Choose another name: $$module already exists" >&2; exit 1; fi; \
+	if git check-ignore -q "$$dir/" 2>/dev/null; then \
+		echo "Choose another name: git ignores $$dir" >&2; exit 1; \
+	fi; \
+	cp -R templates/study "$$dir" && echo "Created $$dir" && \
+	echo "Next: fill in the title of $$dir/IDEA.md and add the study to the index in README.md"
+
+## New experiment from templates/experiment: make experiment STUDY=name NAME=short-name
 .PHONY: experiment
 experiment:
-	@test -n "$(NAME)" || { echo "Usage: make experiment NAME=short-name"; exit 1; }
-	@last=$$(ls experiments | grep -E '^[0-9]{3}-' | sort | tail -1 | cut -c1-3); \
+	@if ! [[ "$(NAME)" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$$ ]]; then \
+		echo "Usage: make experiment STUDY=name NAME=short-name" >&2; exit 1; \
+	fi; \
+	$(find_study); \
+	experiments="studies/$$study/experiments"; mkdir -p "$$experiments"; \
+	last=$$(ls "$$experiments" | grep -E '^[0-9]{3}-' | sort | tail -1 | cut -c1-3); \
 	next=$$(printf '%03d' $$((10#$${last:-0} + 1))); \
-	dir="experiments/$$next-$(NAME)"; \
-	cp -R experiments/_template "$$dir" && echo "Created $$dir"
+	dir="$$experiments/$$next-$(NAME)"; \
+	cp -R templates/experiment "$$dir" && echo "Created $$dir"
 
-## Run an experiment by number: make run E=003
+## Run an experiment by number: make run STUDY=name E=003
 .PHONY: run
 run:
-	@test -n "$(E)" || { echo "Usage: make run E=003"; exit 1; }
-	@set -- experiments/$(E)-*/run.py; \
-	if [ "$$#" -ne 1 ] || [ ! -f "$$1" ]; then echo "No single experiment matches $(E)"; exit 1; fi; \
+	@if [ -z "$(E)" ]; then echo "Usage: make run STUDY=name E=003" >&2; exit 1; fi; \
+	$(find_study); \
+	set -- "studies/$$study/experiments/$(E)"-*/run.py; \
+	if [ "$$#" -ne 1 ] || [ ! -f "$$1" ]; then \
+		echo "No single experiment in $$study matches $(E)" >&2; exit 1; \
+	fi; \
 	uv run python "$$1"
 
 #################################################################################

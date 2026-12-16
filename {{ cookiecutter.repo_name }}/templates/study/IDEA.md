@@ -1,4 +1,4 @@
-# {{ cookiecutter.project_name }}
+# <Study name>
 
 A working draft while exploring. Once testing starts, the hypothesis is fixed for that test:
 later changes need a new test on unseen data, whose report says what changed and why. See
@@ -20,7 +20,8 @@ What is expected to show up in the data? What result would mean dropping the ide
 ## Data & splits
 
 Which periods and instruments are used for exploration, training, validation and test.
-Decide this before exploring.
+Decide this before exploring. Name any other study that already used these periods, to
+explore or to test.
 
 ## Where it stands
 

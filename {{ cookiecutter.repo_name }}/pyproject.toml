@@ -32,10 +32,9 @@ no-build-isolation-package = ["quant"]
 # Sibling checkouts: this repo is expected to live next to quant/ (and friends).
 [tool.uv.sources]
 quant = { path = "../quant", editable = true }
-# Add these to the dependencies above and uncomment as needed. They share
-# nanobind types with quant, so also add them to no-build-isolation-package.
-# features = { path = "../features", editable = true }
-# oracle = { path = "../oracle", editable = true }
+# To use features, uncomment this and add "features-research" to the dependencies above.
+# It shares nanobind types with quant, so also add it to no-build-isolation-package.
+# features-research = { path = "../features/research", editable = true }
 
 [tool.ruff]
 line-length = 99
@@ -43,7 +42,8 @@ src = ["{{ cookiecutter.module_name }}"]
 include = [
     "pyproject.toml",
     "{{ cookiecutter.module_name }}/**/*.py",
-    "experiments/**/*.py",
+    "studies/**/*.py",
+    "templates/**/*.py",
     "tests/**/*.py",
 ]
 

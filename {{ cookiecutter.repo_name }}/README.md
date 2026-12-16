@@ -2,16 +2,27 @@
 
 {{ cookiecutter.description }}
 
-**Status:** exploring. Keep this line current; details in `IDEA.md`, under "Where it stands".
+## Studies
+
+One row per study. Keep it current; details are in each study's `IDEA.md`, under "Where it
+stands".
+
+| Study | Question | Status | Exploration period | Test period |
+|-------|----------|--------|--------------------|-------------|
+
+<!--
+| [momentum](studies/momentum/IDEA.md) | Does the first bar predict the rest of the day? | exploring | 2024-01 to 2025-06 | 2025-07 to 2025-12 |
+-->
 
 ## Start here
 
-1. `IDEA.md`: hypothesis, definitions, data splits, where it stands, references
-2. `METHOD.md`: how we do research
+1. `METHOD.md`: how we do research
+2. `studies/`: one folder per question. Each one has:
+   - `IDEA.md`: hypothesis, definitions, data splits, where it stands, references
+   - `LOG.md`: the researcher's notebook, written by humans only
+   - `experiments/`: code and reports, by number
 3. `GLOSSARY.md`: project-specific terms
-4. `LOG.md`: the researcher's notebook, written by humans only
-5. `ARCHIVE.md`: directions that were dropped, and why
-6. `experiments/`: code and reports, by number
+4. `ARCHIVE.md`: directions that were dropped, and why
 
 ## Setup
 
@@ -33,7 +44,7 @@ make requirements         # builds ../quant from source, then installs everythin
 Put your `MONGODB_URI` in `.env` (ask the dev lead). After a `git pull`
 in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
 
-Other sibling repos (`features`, `oracle`, ...) are listed, commented out, in `pyproject.toml`.
+To use `features` too, see the commented lines in `pyproject.toml`.
 
 ## Data
 
@@ -43,12 +54,15 @@ All data is git-ignored.
 - **intermediate:** `data/intermediate`
 - **processed:** `data/processed`
 
-## Experiments
+## Studies and experiments
 
 ```bash
-make experiment NAME=five-minute-bars   # creates experiments/NNN-five-minute-bars
-make run E=003                          # runs experiments/003-*/run.py
+make study NAME=momentum                              # creates studies/momentum
+make experiment STUDY=momentum NAME=five-minute-bars  # creates .../experiments/001-five-minute-bars
+make run STUDY=momentum E=001                         # runs .../experiments/001-*/run.py
 ```
+
+`STUDY` can be left out while there is only one study.
 
 See `METHOD.md` for the conventions.
 
@@ -59,13 +73,17 @@ See `METHOD.md` for the conventions.
 ├── Makefile           <- Run `make` to list the commands
 ├── pyproject.toml     <- Dependencies and ruff configuration
 ├── data/
-├── experiments/
-│   ├── _template/     <- Copied by `make experiment`
-│   └── NNN-name/
-│       ├── run.py
-│       ├── config.toml
-│       ├── reports/
-│       └── outputs/
+├── studies/
+│   └── <study>/
+│       ├── IDEA.md
+│       ├── LOG.md
+│       └── experiments/
+│           └── NNN-name/
+│               ├── run.py
+│               ├── config.toml
+│               ├── reports/
+│               └── outputs/
+├── templates/         <- Copied by `make study` and `make experiment`
 ├── tests/
 └── {{ cookiecutter.module_name }}/
     ├── config.py      <- Paths and configuration

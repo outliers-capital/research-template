@@ -6,6 +6,9 @@ it however suits the idea.
 - **Rules**:  what makes a result trustworthy as evidence.
 - **Conventions**: where things go and how they are named.
 
+Work is organized in **studies**. A study is one question, with its own `IDEA.md`, `LOG.md`
+and experiments in `studies/<name>/`. Below, `IDEA.md` and `LOG.md` mean those of the study.
+
 ## Process
 
 ```text
@@ -62,18 +65,26 @@ prioritize, and defer tasks/ideas to later session (use the log!).
    success metric or loss, comparison (if any), and plots. Stick your neck out.
 3. **No lookahead.** Use point-in-time data only: nothing a model could not have known
    at that moment.
-4. **Test data counts as test data only once.** After you've seen a result on it, it is
-   exploration data for this project, and the next test needs unseen data. Tests written
-   down together can share one look; the report says how many there were.
+4. **Test data counts as test data only once per study.** After you've seen a result on it,
+   it is exploration data for that study, and the next test needs unseen data. Tests
+   written down together can share one look; the report says how many there were. A period
+   is not unseen if the study's idea came from results on it, exploratory or not, even in
+   another study. If another study already used the period, to explore or to test,
+   `IDEA.md` and the report say so.
 5. **Report uncertainty.** Every result comes with an estimate of how far off it could be.
 6. **The repo tells the whole story.** Nothing needed to follow the work lives only in your head or in a chat session. Starting from a clean clone, someone new can:
    - **understand it** from `IDEA.md`, `GLOSSARY.md` and the reports;
    - **reproduce** every dataset, figure and table behind the reports, with
-     `make requirements` and `make run E=NNN`.
+     `make requirements` and `make run STUDY=name E=NNN`.
 
 ## Conventions
 
-- **One folder per experiment:** `experiments/NNN-name/`, created with `make experiment`.
+- **One folder per study:** `studies/<study>/`, created with `make study`. The index in
+  `README.md` is current: each study has a row with its question, status, and exploration
+  and test periods.
+- **One folder per experiment:** `studies/<study>/experiments/NNN-name/`, created with
+  `make experiment`. Numbers restart in each study, so shared documents write
+  `<study>/NNN`.
 - **Label it:** the `run.py` docstring starts with `Explore:` or `Test:` and states the
   question. Parameters go in `config.toml`.
 - **Reports are tracked, outputs are not:** `reports/` explains the experiment and its
@@ -81,5 +92,8 @@ prioritize, and defer tasks/ideas to later session (use the log!).
   track a specific result. The exception is `outputs/run.json`, which is tracked: each run
   records there its config and the commits of this repo and `quant`.
 - **`LOG.md` is written by humans only.** AI agents read it but never edit it.
-- **Experiments never import from each other:** code used by a second experiment moves
-  into the package.
+- **Experiments and studies never import from each other:** code used by a second
+  experiment moves into the package. If only one study uses it, it goes in a module named
+  after the study (`max-exposure` → `max_exposure.py`); otherwise, in a general one.
+- **Datasets used by one study are saved under its name:**
+  `save_intermediate(df, "max-exposure/panel")`.

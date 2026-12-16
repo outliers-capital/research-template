@@ -4,10 +4,11 @@ A minimal [cookiecutter](https://cookiecutter.readthedocs.io/) template for quan
 Outliers Capital. Generated projects depend on [`quant`](https://github.com/outliers-capital/quant)
 (expected as a sibling checkout), use uv and ruff, and follow quant's data-cache convention.
 
-One repo per research idea. The idea and its record live at the root (`IDEA.md`, a
-human-only `LOG.md`, `METHOD.md`, `GLOSSARY.md`, `ARCHIVE.md`); the work that tests it
-lives in numbered `experiments/NNN-name/` folders, each with a tracked `reports/` and a
-git-ignored `outputs/` (except its `run.json`). See the generated `README.md` for the full layout.
+A repo holds one or more **studies**. Each study is one question, in `studies/<study>/`, with
+its `IDEA.md`, a human-only `LOG.md` and numbered `experiments/NNN-name/` folders, each with
+a tracked `reports/` and a git-ignored `outputs/` (except its `run.json`). `METHOD.md`,
+`GLOSSARY.md` and `ARCHIVE.md` are shared by all studies. See the generated `README.md` for
+the full layout.
 
 Forked from [cookiecutter-data-science](https://github.com/drivendataorg/cookiecutter-data-science)
 by DrivenData and cut down to the essentials. Original license (MIT) preserved in `LICENSE`.

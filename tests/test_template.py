@@ -1,10 +1,11 @@
 """Smoke tests: the template renders, and the generated project is well-formed.
 
-These do not install the generated project (that compiles ../quant); see the
-generated project's own tests for that.
+These do not install the generated project (that compiles ../quant). Its code and its own
+tests run against small stand-ins for quant and uv instead.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import tomllib
@@ -32,6 +33,53 @@ def project(tmp_path_factory) -> Path:
     return out / "my-test-project"
 
 
+def git(*args, cwd, **kwargs):
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    return subprocess.run(["git", *identity, *args], cwd=cwd, check=True, **kwargs)
+
+
+@pytest.fixture
+def clone(project, tmp_path) -> Path:
+    """A fresh git clone of the generated project, as a colleague would get it."""
+    origin = tmp_path / "origin"
+    shutil.copytree(project, origin)
+    git("init", "-q", cwd=origin)
+    git("add", "-A", cwd=origin)
+    git("commit", "-qm", "init", cwd=origin)
+    git("clone", "-q", str(origin), str(tmp_path / "clone"), cwd=tmp_path)
+    return tmp_path / "clone"
+
+
+@pytest.fixture
+def make(clone, tmp_path):
+    """Run make in the clone, with stand-ins for quant (not compiled) and uv (no sync)."""
+    quant = tmp_path / "stubs" / "quant"
+    quant.mkdir(parents=True)
+    (quant / "__init__.py").touch()
+    (quant / "config.py").write_text(
+        f"from pathlib import Path\n\nDATA_CACHE_DIR = Path({str(tmp_path / 'data')!r})\n"
+    )
+    uv = tmp_path / "bin" / "uv"
+    uv.parent.mkdir()
+    uv.write_text(
+        "#!/bin/sh\nshift  # run\n"
+        f'exec "{shutil.which("uv")}" run --no-project --python 3.11 '
+        '--with loguru --with pytest "$@"\n'
+    )
+    uv.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{uv.parent}{os.pathsep}{os.environ['PATH']}",
+        "PYTHONPATH": f"{quant.parent}{os.pathsep}{clone}",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+
+    def run(*args):
+        return subprocess.run(["make", *args], cwd=clone, env=env, capture_output=True, text=True)
+
+    return run
+
+
 def test_names_are_derived(project):
     assert project.name == "my-test-project"
     assert (project / "my_test_project" / "__init__.py").is_file()
@@ -39,42 +87,59 @@ def test_names_are_derived(project):
     assert (project / "my_test_project" / "dataset.py").is_file()
 
 
-def test_idea_layout(project):
-    for doc in ("IDEA.md", "LOG.md", "METHOD.md", "GLOSSARY.md", "ARCHIVE.md", "CLAUDE.md"):
+def test_layout(project):
+    for doc in ("METHOD.md", "GLOSSARY.md", "ARCHIVE.md", "CLAUDE.md"):
         assert (project / doc).is_file(), doc
-    template = project / "experiments" / "_template"
-    assert (template / "run.py").is_file()
-    assert (template / "config.toml").is_file()
-    assert (template / "reports").is_dir()
-    assert (template / "outputs" / ".gitkeep").is_file()
-    for gone in ("models", "reports", "references", "notebooks"):
+    assert [p.name for p in (project / "studies").iterdir()] == [".gitkeep"]
+    for path in (
+        "study/IDEA.md",
+        "study/LOG.md",
+        "study/experiments/.gitkeep",
+        "experiment/run.py",
+        "experiment/config.toml",
+        "experiment/reports/.gitkeep",
+        "experiment/outputs/.gitkeep",
+    ):
+        assert (project / "templates" / path).is_file(), path
+    for gone in ("IDEA.md", "LOG.md", "experiments", "models", "reports", "notebooks"):
         assert not (project / gone).exists(), gone
 
 
-def test_experiment_outputs_are_ignored_but_folder_is_kept(project, tmp_path):
-    copy = tmp_path / "copy"
-    shutil.copytree(project, copy)
-    subprocess.run(["git", "init", "-q"], cwd=copy, check=True)
-    outputs = copy / "experiments" / "001-demo" / "outputs"
-    outputs.mkdir(parents=True)
-    for name in (".gitkeep", "run.json", "model.pkl", "results.csv"):
-        (outputs / name).touch()
-    (copy / "experiments" / "001-demo" / "reports").mkdir()
-    (copy / "experiments" / "001-demo" / "reports" / "report.md").touch()
+def test_only_outputs_are_ignored(clone, make):
+    assert make("study", "NAME=momentum").returncode == 0
+    assert make("experiment", "NAME=demo").returncode == 0
+    experiment = clone / "studies" / "momentum" / "experiments" / "001-demo"
+    for name in ("outputs/run.json", "outputs/model.pkl", "outputs/results.csv", "reports/r.md"):
+        (experiment / name).touch()
 
-    def ignored(rel):
-        return subprocess.run(["git", "check-ignore", "-q", rel], cwd=copy).returncode == 0
+    git("add", "-A", cwd=clone)
+    staged = git("diff", "--cached", "--name-only", cwd=clone, capture_output=True, text=True)
 
-    assert ignored("experiments/001-demo/outputs/model.pkl")
-    assert ignored("experiments/001-demo/outputs/results.csv")
-    assert not ignored("experiments/001-demo/outputs/.gitkeep")
-    assert not ignored("experiments/001-demo/outputs/run.json")
-    assert not ignored("experiments/001-demo/reports/report.md")
+    prefix = "studies/momentum/"
+    assert sorted(staged.stdout.split()) == sorted(
+        prefix + name
+        for name in (
+            "IDEA.md",
+            "LOG.md",
+            "experiments/.gitkeep",
+            "experiments/001-demo/config.toml",
+            "experiments/001-demo/outputs/.gitkeep",
+            "experiments/001-demo/outputs/run.json",
+            "experiments/001-demo/reports/.gitkeep",
+            "experiments/001-demo/reports/r.md",
+            "experiments/001-demo/run.py",
+        )
+    )
 
 
 @pytest.mark.parametrize(
     ("file_path", "blocked"),
-    [("/repo/LOG.md", True), ("LOG.md", True), ("/repo/IDEA.md", False), ("/repo/CATALOG.md", False)],
+    [
+        ("/repo/studies/momentum/LOG.md", True),
+        ("LOG.md", True),
+        ("/repo/studies/momentum/IDEA.md", False),
+        ("/repo/CATALOG.md", False),
+    ],
 )
 def test_claude_hook_blocks_edits_to_log(project, file_path, blocked):
     settings = json.loads((project / ".claude" / "settings.json").read_text())
@@ -88,13 +153,96 @@ def test_claude_hook_blocks_edits_to_log(project, file_path, blocked):
     assert result.returncode == (2 if blocked else 0), result.stderr
 
 
-def test_make_experiment_numbers_sequentially(project, tmp_path):
-    copy = tmp_path / "copy"
-    shutil.copytree(project, copy)
-    for name in ("first", "second"):
-        subprocess.run(["make", "experiment", f"NAME={name}"], cwd=copy, check=True)
-    created = sorted(p.name for p in (copy / "experiments").iterdir())
-    assert created == ["001-first", "002-second", "_template"]
+def test_make_study_refuses_bad_names(clone, make):
+    assert make("study", "NAME=momentum").returncode == 0
+    for name in (
+        "",
+        "momentum",  # exists
+        "Momentum",
+        "two words",
+        "a/b",
+        "1-minute",  # could not be a module name
+        "build",  # ignored by git
+        "config",  # a module of the package
+    ):
+        result = make("study", f"NAME={name}")
+        assert result.returncode != 0, name
+        assert result.stderr, name
+    assert sorted(p.name for p in (clone / "studies").iterdir()) == [".gitkeep", "momentum"]
+
+
+def test_study_can_be_left_out_only_when_there_is_one(clone, make):
+    for target in (("experiment", "NAME=x"), ("run", "E=001")):
+        result = make(*target)
+        assert result.returncode != 0
+        assert "make study" in result.stderr
+
+    make("study", "NAME=momentum")
+    assert make("experiment", "NAME=first").returncode == 0
+
+    make("study", "NAME=max-exposure")
+    for target in (("experiment", "NAME=x"), ("run", "E=001")):
+        result = make(*target)
+        assert result.returncode != 0
+        assert "max-exposure\nmomentum\n" in result.stderr
+        result = make(*target, "STUDY=nope")
+        assert result.returncode != 0
+        assert 'no study "nope"' in result.stderr
+
+
+def test_make_experiment_numbers_within_each_study(clone, make):
+    for study in ("momentum", "max-exposure"):
+        make("study", f"NAME={study}")
+    for study, name in (("momentum", "a"), ("momentum", "b"), ("max-exposure", "c")):
+        assert make("experiment", f"STUDY={study}", f"NAME={name}").returncode == 0
+    for number in ("008", "009"):  # not octal
+        (clone / "studies" / "momentum" / "experiments" / f"{number}-old").mkdir()
+    assert make("experiment", "STUDY=momentum", "NAME=d").returncode == 0
+    assert make("experiment", "STUDY=momentum", "NAME=two words").returncode != 0
+
+    def created(study):
+        return sorted(p.name for p in (clone / "studies" / study / "experiments").glob("[0-9]*"))
+
+    assert created("momentum") == ["001-a", "002-b", "008-old", "009-old", "010-d"]
+    assert created("max-exposure") == ["001-c"]
+
+
+def test_make_run_records_the_run(clone, make):
+    make("study", "NAME=momentum")
+    make("experiment", "NAME=demo")
+    experiment = clone / "studies" / "momentum" / "experiments" / "001-demo"
+    script = experiment / "run.py"
+    script.write_text(
+        script.read_text().replace(
+            "    # Models, predictions",
+            '    (paths.reports / "report.md").write_text(str(paths.reports.stat().st_mtime_ns))\n'
+            "    # Models, predictions",
+        )
+    )
+    git("add", "-A", cwd=clone)
+    git("commit", "-qm", "experiment", cwd=clone)
+
+    def run():
+        result = make("run", "E=001")
+        assert result.returncode == 0, result.stdout + result.stderr
+        return json.loads((experiment / "outputs" / "run.json").read_text())
+
+    info = run()
+    assert (info["study"], info["experiment"]) == ("momentum", "001-demo")
+    assert len(info["commit"]) == 40
+    assert info["dirty"] is False
+    # The first run wrote a report and a run record; that isn't a code change.
+    assert (experiment / "reports" / "report.md").is_file()
+    assert run()["dirty"] is False
+
+    (experiment / "config.toml").write_text("seed = 1\n")
+    assert run()["dirty"] is True
+    assert make("run", "E=002").returncode != 0
+
+
+def test_generated_tests_pass(make):
+    result = make("test")
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_no_unrendered_jinja(project):

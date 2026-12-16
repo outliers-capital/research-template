@@ -1,4 +1,4 @@
-"""Paths, config and run records for experiments in ``experiments/NNN-short-name/``.
+"""Paths, config and run records for ``studies/<study>/experiments/NNN-short-name/``.
 
 Each experiment keeps its code, ``config.toml`` and ``reports/`` (reports explaining the
 experiment: Markdown, HTML, PDF) in the repo. Other outputs (models, predictions, logs) go
@@ -20,13 +20,19 @@ from {{ cookiecutter.module_name }}.config import PROJ_ROOT, QUANT_ROOT
 class ExperimentPaths:
     """Locations of one experiment."""
 
-    root: Path  # experiments/<name>/ (tracked)
-    reports: Path  # experiments/<name>/reports/ (tracked)
-    outputs: Path  # experiments/<name>/outputs/ (git-ignored except run.json)
+    root: Path  # studies/<study>/experiments/<name>/ (tracked)
+    reports: Path  # <root>/reports/ (tracked)
+    outputs: Path  # <root>/outputs/ (git-ignored except run.json)
 
     @property
     def name(self) -> str:
         return self.root.name
+
+    @property
+    def study(self) -> str | None:
+        """The folder above ``experiments/``, or None if the experiment isn't in a study."""
+        parent = self.root.parent
+        return parent.parent.name if parent.name == "experiments" else None
 
 
 def experiment_paths(script: str | Path) -> ExperimentPaths:
@@ -47,8 +53,13 @@ def load_config(paths: ExperimentPaths) -> dict[str, Any]:
     return tomllib.loads(path.read_text()) if path.is_file() else {}
 
 
-# Run records are tracked, so writing one must not make the next run look dirty.
-_IGNORE_RUN_RECORDS = ":(exclude,glob)experiments/*/outputs/run.json"
+# Files that can't change a result: what runs write, and the notebook. Changes to them
+# must not make a run look dirty.
+_NOT_CODE = (
+    ":(exclude,glob)studies/*/experiments/*/reports/**",
+    ":(exclude,glob)studies/*/experiments/*/outputs/**",
+    ":(exclude,glob)studies/*/LOG.md",
+)
 
 
 def _git(repo: Path, *args: str) -> str | None:
@@ -62,17 +73,18 @@ def _git(repo: Path, *args: str) -> str | None:
 
 def _is_dirty(repo: Path, *pathspecs: str) -> bool | None:
     """Whether `repo` has uncommitted changes, or None if git can't tell."""
-    status = _git(repo, "status", "--porcelain", "--", ".", *pathspecs)
+    status = _git(repo, "status", "--porcelain", "--untracked-files=all", "--", ".", *pathspecs)
     return None if status is None else bool(status)
 
 
 def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
     """Write ``outputs/run.json``: when it ran, the config, and the state of this repo and quant."""
     info = {
+        "study": paths.study,
         "experiment": paths.name,
         "started_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "commit": _git(PROJ_ROOT, "rev-parse", "HEAD"),
-        "dirty": _is_dirty(PROJ_ROOT, _IGNORE_RUN_RECORDS),
+        "dirty": _is_dirty(PROJ_ROOT, *_NOT_CODE),
         "quant_commit": _git(QUANT_ROOT, "rev-parse", "HEAD"),
         "quant_dirty": _is_dirty(QUANT_ROOT),
         "config": config,
