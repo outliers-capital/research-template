@@ -7,6 +7,8 @@ later changes go in `LOG.md` with the reason, and need a new test. See `METHOD.m
 
 What do you expect to see? What result would make you drop the idea?
 
+**Use:** which trading decision could this inform, and how?
+
 ## Definitions
 
 - **Target:**

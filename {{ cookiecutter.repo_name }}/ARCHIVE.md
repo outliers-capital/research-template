@@ -1,7 +1,7 @@
 # Archive
 
 Directions that were tried or considered and then dropped, with the
-reason.
+reason and pointer to report with full detail.
 
 <!--
 ## Intraday horizons
