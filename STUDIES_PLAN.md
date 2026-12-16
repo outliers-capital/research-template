@@ -1,6 +1,6 @@
 # Plan: make the study the unit, and allow the template inside a strategy repo
 
-Status: the four decisions below were agreed on 2026-12-16. A reviewer agent then checked the plan against the repos, and its corrections are included. Nothing is implemented yet. Delete this file once the change is merged.
+Status: the four decisions below were agreed on 2026-12-16. A reviewer agent then checked the plan against the repos, and its corrections are included. Step 1 (studies, standalone) is implemented in `673f7e9`; step 2 (embedding) is not started. `METHOD.md` was restructured afterwards, so its rule numbers and text quoted below are out of date. Delete this file once the change is merged.
 
 ## Goal
 
