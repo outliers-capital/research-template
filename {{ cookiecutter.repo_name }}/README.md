@@ -6,11 +6,11 @@
 
 ## Start here
 
-1. `IDEA.md`: what we expect, and what would prove it wrong
-2. `METHOD.md`: how we work (one page)
-3. `GLOSSARY.md`: keep it open while reading
-4. `LOG.md`: how we got here; the latest entries are at the bottom
-5. `ARCHIVE.md`: what we tried and dropped
+1. `IDEA.md`: hypothesis, definitions, data splits, verdict, references
+2. `METHOD.md`: how we do research
+3. `GLOSSARY.md`: project-specific terms
+4. `LOG.md`: decisions, results and ideas; append-only, written by humans only
+5. `ARCHIVE.md`: directions that were dropped, and why
 6. `experiments/`: the code behind each `LOG.md` entry, by number
 
 ## Setup
@@ -43,47 +43,32 @@ All data is git-ignored.
 - **intermediate:** `data/intermediate`
 - **processed:** `data/processed`
 
-Paths and read/write helpers live in `{{ cookiecutter.module_name }}/config.py` and
-`{{ cookiecutter.module_name }}/dataset.py`.
-
 ## Experiments
 
 ```bash
-make experiment NAME=five-minute-bars   # copies experiments/_template to experiments/NNN-five-minute-bars
+make experiment NAME=five-minute-bars   # creates experiments/NNN-five-minute-bars
 make run E=003                          # runs experiments/003-*/run.py
 ```
 
-Each experiment has a `run.py` whose docstring states its question and starts with
-`Explore:` or `Test:`, a `config.toml`, and a `reports/` folder for the reports that
-explain the experiment (Markdown, HTML, PDF). Everything else goes to `outputs/`, whose
-contents are git-ignored; each run writes `outputs/run.json` (commit, config) there. To track a
-result in `outputs/`, add it with `git add -f`.
+See `METHOD.md` for the conventions.
 
-Experiments import from `{{ cookiecutter.module_name }}`, never from each other: code used by
-a second experiment moves into the package.
-
-## Project Organization
+## Code layout
 
 ```text
-├── IDEA.md            <- Hypothesis, definitions, splits, verdict, references
-├── LOG.md             <- Human-only, append-only research log
-├── METHOD.md          <- How we work
-├── GLOSSARY.md        <- Terms specific to this project
-├── ARCHIVE.md         <- Dropped directions and why
-├── CLAUDE.md          <- Rules for AI agents (.claude/settings.json enforces the LOG rule)
-├── Makefile           <- `make requirements`, `make experiment`, `make run`, `make test`, ...
-├── pyproject.toml     <- Dependencies, uv sources and ruff configuration
-├── data               <- Shared intermediate and processed data (git-ignored)
-├── experiments
-│   ├── _template      <- Copied by `make experiment`
-│   └── NNN-name
+├── CLAUDE.md          <- Rules for AI agents
+├── Makefile           <- Run `make` to list the commands
+├── pyproject.toml     <- Dependencies and ruff configuration
+├── data/
+├── experiments/
+│   ├── _template/     <- Copied by `make experiment`
+│   └── NNN-name/
 │       ├── run.py
 │       ├── config.toml
-│       ├── reports    <- Explanation of the experiment and results: md, html, pdf (tracked)
-│       └── outputs    <- models, tables
-├── tests
-└── {{ cookiecutter.module_name }}
+│       ├── reports/
+│       └── outputs/
+├── tests/
+└── {{ cookiecutter.module_name }}/
     ├── config.py      <- Paths and configuration
-    ├── dataset.py     <- Raw cache and intermediate/processed data I/O
+    ├── dataset.py     <- Data I/O
     └── experiment.py  <- Experiment paths, config and run records
 ```
