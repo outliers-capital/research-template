@@ -23,6 +23,9 @@ Which periods and instruments are used for exploration, training, validation and
 Decide this before exploring. Name any other study that already used these periods, to
 explore or to test.
 
+When a test has used a period, mark it here: `2024 H1: tested in 003`. From then on, it is
+exploration data.
+
 ## Where it stands
 
 What we believe today, and which `Test:` experiments support it. Date it and say which
