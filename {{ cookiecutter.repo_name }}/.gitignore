@@ -2,9 +2,9 @@
 /data/
 
 # Experiment outputs: ignored except the run record (track a result with `git add -f`)
-/experiments/*/outputs/*
-!/experiments/*/outputs/.gitkeep
-!/experiments/*/outputs/run.json
+/studies/*/experiments/*/outputs/*
+!/studies/*/experiments/*/outputs/.gitkeep
+!/studies/*/experiments/*/outputs/run.json
 
 # Mac OS-specific storage files
 .DS_Store

@@ -1,6 +1,7 @@
-"""Explore: <the question this experiment asks of the idea, in one or two lines>.
+"""Explore: <the question this experiment asks, in one or two lines>.
 
-Start the first line with `Explore:` or `Test:` (see METHOD.md). Run with `make run E=NNN`.
+Start the first line with `Explore:` or `Test:` (see METHOD.md). Run with
+`make run STUDY=<study> E=NNN`.
 """
 
 from loguru import logger

@@ -1,9 +1,10 @@
 # CLAUDE.md
 
-This is a quant research repo. Read `README.md` first; `IDEA.md` states the hypothesis and
-`METHOD.md` how we work.
+This is a quant research repo, organized in studies. Read `README.md` first, then
+`METHOD.md` (how we work) and the `IDEA.md` of the study you are working on.
 
-- `LOG.md` is written by humans only. Never edit, append to, or rewrite it.
-- Experiments live in `experiments/NNN-name/`; the `run.py` docstring starts with `Explore:` or `Test:` and states its question.
+- Each study's `LOG.md` is written by humans only. Never edit, append to, or rewrite it.
+- Studies live in `studies/<study>/`, and their experiments in `experiments/NNN-name/` inside it. Create them with `make study` and `make experiment`.
+- The `run.py` docstring starts with `Explore:` or `Test:` and states its question.
 - Get paths from `experiment_paths(__file__)`; `outputs/` is git-ignored except `run.json`, `reports/` is tracked.
-- Code used by more than one experiment moves into `{{ cookiecutter.module_name }}/`.
+- Experiments and studies never import from each other; shared code moves into `{{ cookiecutter.module_name }}/`.

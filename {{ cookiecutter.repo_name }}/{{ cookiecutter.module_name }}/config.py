@@ -24,8 +24,8 @@ DATA_DIR = PROJ_ROOT / "data"
 INTERMEDIATE_DATA_DIR = DATA_DIR / "intermediate"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 
-# One folder per experiment: experiments/NNN-short-name/
-EXPERIMENTS_DIR = PROJ_ROOT / "experiments"
+# One folder per study, with its experiments: studies/<study>/experiments/NNN-short-name/
+STUDIES_DIR = PROJ_ROOT / "studies"
 
 # If tqdm is installed, configure loguru with tqdm.write
 # https://github.com/Delgan/loguru/issues/135

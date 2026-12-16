@@ -12,5 +12,5 @@ def test_intermediate_and_processed_stay_in_repo():
     assert config.PROJ_ROOT in config.DATA_DIR.parents
 
 
-def test_experiments_are_in_repo():
-    assert config.EXPERIMENTS_DIR.parent == config.PROJ_ROOT
+def test_studies_are_in_repo():
+    assert config.STUDIES_DIR.parent == config.PROJ_ROOT

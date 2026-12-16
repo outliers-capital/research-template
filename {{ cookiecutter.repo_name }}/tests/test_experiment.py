@@ -2,7 +2,7 @@ import json
 import subprocess
 
 from {{ cookiecutter.module_name }}.experiment import (
-    _IGNORE_RUN_RECORDS,
+    _NOT_CODE,
     _git,
     _is_dirty,
     experiment_paths,
@@ -12,12 +12,13 @@ from {{ cookiecutter.module_name }}.experiment import (
 
 
 def test_experiment_paths_creates_folders(tmp_path):
-    root = tmp_path / "experiments" / "001-demo"
+    root = tmp_path / "studies" / "momentum" / "experiments" / "001-demo"
     root.mkdir(parents=True)
 
     paths = experiment_paths(root / "run.py")
 
     assert paths.name == "001-demo"
+    assert paths.study == "momentum"
     assert paths.reports == root / "reports" and paths.reports.is_dir()
     assert paths.outputs == root / "outputs" and paths.outputs.is_dir()
     # Idempotent: a second call keeps the existing folders.
@@ -35,28 +36,52 @@ def test_config_and_run_info(tmp_path):
 
     assert config == {"seed": 7}
     assert info["experiment"] == "002-demo"
+    assert info["study"] is None  # not inside studies/<study>/experiments/
     assert info["config"] == {"seed": 7}
     assert {"commit", "dirty", "quant_commit", "quant_dirty"} <= info.keys()
 
 
+def _commit_all(repo):
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", *identity, "commit", "-qm", "state"], cwd=repo, check=True)
+
+
 def test_git_state(tmp_path):
     repo = tmp_path / "repo"
-    outputs = repo / "experiments" / "001-demo" / "outputs"
-    outputs.mkdir(parents=True)
-    (outputs / ".gitkeep").touch()
+    study = repo / "studies" / "momentum"
+    experiment = study / "experiments" / "001-demo"
+    code = [study / "IDEA.md", experiment / "run.py", experiment / "config.toml"]
+    not_code = [
+        study / "LOG.md",
+        experiment / "reports" / "report.md",
+        experiment / "reports" / "figures" / "pnl.png",
+        experiment / "outputs" / "run.json",
+        experiment / "outputs" / "result.csv",
+    ]
+    experiment.mkdir(parents=True)
+    for path in code:
+        path.write_text("v1")
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    subprocess.run(["git", "add", "."], cwd=repo, check=True)
-    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
-    subprocess.run(["git", *identity, "commit", "-qm", "init"], cwd=repo, check=True)
+    _commit_all(repo)
 
     assert len(_git(repo, "rev-parse", "HEAD")) == 40
-    assert _is_dirty(repo) is False
+    assert _is_dirty(repo, *_NOT_CODE) is False
 
-    # A run record alone doesn't count as a change; anything else does.
-    (outputs / "run.json").touch()
-    assert _is_dirty(repo, _IGNORE_RUN_RECORDS) is False
-    (repo / "code.py").touch()
-    assert _is_dirty(repo, _IGNORE_RUN_RECORDS) is True
+    # What runs write and the notebook don't count, whether new or modified.
+    for version in ("v1", "v2"):
+        for path in not_code:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(version)
+        assert _is_dirty(repo) is True
+        assert _is_dirty(repo, *_NOT_CODE) is False
+        _commit_all(repo)
+
+    # Anything else does.
+    for path in [*code, experiment / "helper.py", repo / "new.py"]:
+        path.write_text("changed")
+        assert _is_dirty(repo, *_NOT_CODE) is True, path
+        _commit_all(repo)
 
     # Unknown, rather than clean, when there is no checkout.
     assert _git(tmp_path / "missing", "rev-parse", "HEAD") is None
