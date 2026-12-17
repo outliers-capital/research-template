@@ -2,7 +2,7 @@
 
 A minimal [cookiecutter](https://cookiecutter.readthedocs.io/) template for quant research at
 Outliers Capital. Generated projects depend on [`quant`](https://github.com/outliers-capital/quant)
-(cloned next to the repo), use uv and ruff, and follow quant's data-cache convention.
+(cloned next to the repo), use uv and ruff, and keep raw data in quant's data folder.
 
 A repo holds one or more **studies**. Each study is one question, in `studies/<study>/`, with
 its `IDEA.md`, a human-only `LOG.md` and numbered `experiments/NNN-name/` folders, each with
@@ -62,7 +62,7 @@ uvx --python 3.11 cookiecutter git@github.com:outliers-capital/research-template
 
 This creates `research/`, with its own environment, and writes nothing outside it. For a strategy
 called `My Strategy`, the package is `my_strategy_research` and raw data goes to
-`~/Documents/Outliers/data/my-strategy`. Then follow the setup in `research/README.md`.
+`~/Documents/Outliers/data/research/my-strategy`. Then follow the setup in `research/README.md`.
 
 - **Existing `research/` folder:** cookiecutter stops rather than overwrite it. Ignored or
   untracked files from another branch survive a `git switch`, so check that the folder is gone

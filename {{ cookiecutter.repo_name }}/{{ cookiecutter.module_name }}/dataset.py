@@ -1,8 +1,8 @@
 """Data locations and I/O for this project.
 
-Raw data is cached outside the repo, in ``RAW_DATA_DIR`` (quant's convention:
-``~/Documents/Outliers/data/<research-project>``). Intermediate and processed data live
-inside the repo and are stored as parquet.
+Raw data is cached outside the repo, in ``RAW_DATA_DIR``
+(``~/Documents/Outliers/data/research/<research-project>``). Intermediate and processed data
+live inside the repo and are stored as parquet.
 """
 
 from pathlib import Path
