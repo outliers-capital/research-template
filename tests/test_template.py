@@ -190,7 +190,7 @@ def test_make_study_refuses_bad_names(clone, make):
         "two words",
         "a/b",
         "1-minute",  # could not be a module name
-        "build",  # ignored by git
+        "venv",  # ignored by git
         "config",  # a module of the package
     ):
         result = make("study", f"NAME={name}")
@@ -227,6 +227,9 @@ def test_make_experiment_numbers_within_each_study(clone, make):
         (clone / "studies" / "momentum" / "experiments" / f"{number}-old").mkdir()
     assert make("experiment", "STUDY=momentum", "NAME=d").returncode == 0
     assert make("experiment", "STUDY=momentum", "NAME=two words").returncode != 0
+    ignored = make("experiment", "STUDY=momentum", "NAME=x.log")
+    assert ignored.returncode != 0
+    assert "git ignores" in ignored.stderr
 
     def created(study):
         return sorted(p.name for p in (clone / "studies" / study / "experiments").glob("[0-9]*"))
@@ -273,6 +276,32 @@ def test_make_run_records_the_run(clone, make):
     info = json.loads((experiment / "outputs" / "run.json").read_text())
     assert info["config"] == {"seed": 1}
     assert info["finished_at"] is None
+
+
+def test_run_is_dirty_when_git_ignores_its_code(strategy, tmp_path):
+    research = strategy / "research"
+    make = make_runner(research, tmp_path)
+    make("study", "NAME=momentum")
+    make("experiment", "NAME=demo")
+    experiment = research / "studies" / "momentum" / "experiments" / "001-demo"
+    with (strategy / ".gitignore").open("a") as gitignore:
+        gitignore.write("lib/\n")
+
+    def is_dirty_with(path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        git("add", "-A", cwd=strategy)
+        git("commit", "-qm", "state", "--allow-empty", cwd=strategy)
+        assert make("run", "E=001").returncode == 0
+        path.unlink()
+        return json.loads((experiment / "outputs" / "run.json").read_text())["dirty"]
+
+    assert is_dirty_with(experiment / "outputs" / "generated.py") is False
+    assert is_dirty_with(experiment / ".ipynb_checkpoints" / "run-checkpoint.py") is False
+    assert is_dirty_with(experiment / "lib" / "data.csv") is False
+    assert is_dirty_with(experiment / "lib" / "helper.py") is True
+    assert is_dirty_with(experiment / "lib" / "params.toml") is True
+    assert is_dirty_with(research / "my_strategy_research" / "lib" / "helper.py") is True
 
 
 def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
