@@ -38,9 +38,13 @@ class ExperimentPaths:
 def experiment_paths(script: str | Path) -> ExperimentPaths:
     """Return (and create) the paths of the experiment that contains `script`.
 
-    Call it as ``experiment_paths(__file__)``.
+    Call it as ``experiment_paths(__file__)``, also from a subfolder of the experiment. For a
+    script outside ``studies/<study>/experiments/``, the root is the script's own folder.
     """
-    root = Path(script).resolve().parent
+    folder = Path(script).resolve().parent
+    root = next(
+        (f for f in (folder, *folder.parents) if f.match("studies/*/experiments/*")), folder
+    )
     paths = ExperimentPaths(root=root, reports=root / "reports", outputs=root / "outputs")
     paths.reports.mkdir(exist_ok=True)
     paths.outputs.mkdir(exist_ok=True)
