@@ -100,6 +100,9 @@ experiment:
 	last=$$(ls "$$experiments" | grep -E '^[0-9]{3}-' | sort | tail -1 | cut -c1-3); \
 	next=$$(printf '%03d' $$((10#$${last:-0} + 1))); \
 	dir="$$experiments/$$next-$(NAME)"; \
+	if git check-ignore -q "$$dir/" 2>/dev/null; then \
+		echo "Choose another name: git ignores $$dir" >&2; exit 1; \
+	fi; \
 	cp -R templates/experiment "$$dir" && echo "Created $$dir"
 
 ## Run an experiment by number: make run STUDY=name E=003

@@ -53,12 +53,20 @@ def load_config(paths: ExperimentPaths) -> dict[str, Any]:
     return tomllib.loads(path.read_text()) if path.is_file() else {}
 
 
-# Files that can't change a result: what runs write, and the notebook. Changes to them
-# must not make a run look dirty.
+# Files that can't change a result: what runs write, LOG.md and Jupyter checkpoints. Changes
+# to them must not make a run look dirty.
 _NOT_CODE = (
     ":(exclude,glob)studies/*/experiments/*/reports/**",
     ":(exclude,glob)studies/*/experiments/*/outputs/**",
     ":(exclude,glob)studies/*/LOG.md",
+    ":(exclude,glob)**/.ipynb_checkpoints/**",
+)
+
+# Files that make a run dirty even when git ignores them.
+_CODE = tuple(
+    f"{folder}/*{suffix}"
+    for folder in ("studies", Path(__file__).parent.name)
+    for suffix in (".py", ".toml")
 )
 
 
@@ -71,25 +79,31 @@ def _git(repo: Path, *args: str) -> str | None:
     return out.stdout.strip()
 
 
-def _is_dirty(folder: Path, *exclude: str) -> bool | None:
+def _is_dirty(folder: Path, *exclude: str, code: tuple[str, ...] = ()) -> bool | None:
     """Whether there are uncommitted changes, or None if git can't tell.
 
     Changes to tracked files count in the whole repo that holds `folder`; untracked files,
-    only inside `folder`. The `exclude` pathspecs are relative to `folder`.
+    only inside `folder`. Files that git ignores count only if they match `code`. The `exclude`
+    and `code` pathspecs are relative to `folder`.
     """
     tracked = _git(folder, "status", "--porcelain", "--untracked-files=no", "--", ":/", *exclude)
     untracked = _git(folder, "ls-files", "--others", "--exclude-standard", "--", ".", *exclude)
-    if tracked is None or untracked is None:
+    ignored = ""
+    if code:
+        list_ignored = ("ls-files", "--others", "--ignored", "--exclude-standard")
+        ignored = _git(folder, *list_ignored, "--", *code, *exclude)
+    if tracked is None or untracked is None or ignored is None:
         return None
-    return bool(tracked or untracked)
+    return bool(tracked or untracked or ignored)
 
 
 def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
     """Write ``outputs/run.json``: when it ran, the config, and the state of this repo and quant.
 
     ``dirty`` is true if any tracked file of the git repo has uncommitted changes, also outside
-    this project, or if the project has untracked files. ``reports/``, ``outputs/`` and
-    ``LOG.md`` don't count.
+    this project, or if the project has untracked files. Files that git ignores count only if
+    they are ``.py`` or ``.toml`` files in ``studies/`` or the package. ``reports/``,
+    ``outputs/`` and ``LOG.md`` don't count.
 
     ``started_at`` and ``finished_at`` are in local time. ``finished_at`` is null until
     `finish_run` is called.
@@ -100,7 +114,7 @@ def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
         "started_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "finished_at": None,
         "commit": _git(PROJ_ROOT, "rev-parse", "HEAD"),
-        "dirty": _is_dirty(PROJ_ROOT, *_NOT_CODE),
+        "dirty": _is_dirty(PROJ_ROOT, *_NOT_CODE, code=_CODE),
         "quant_commit": _git(QUANT_ROOT, "rev-parse", "HEAD"),
         "quant_dirty": _is_dirty(QUANT_ROOT),
         "config": config,
