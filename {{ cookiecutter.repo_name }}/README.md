@@ -51,7 +51,7 @@ repos/
 
 ```bash
 make create_environment   # uv venv
-make requirements         # builds quant from source, then installs everything
+make requirements         # installs the dependencies, then builds quant from source
 ```
 
 Put your `MONGODB_URI` in `.env` (ask the dev lead).
@@ -63,7 +63,8 @@ After a `git pull`
 {%- endif %}
 in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
 
-To use `features` too, see the commented lines in `pyproject.toml`.
+To use `features` too, see the commented lines in `pyproject.toml`. `make requirements` and
+`make rebuild_quant` then build it as well. It doesn't compile on macOS: it needs GCC 13 or later.
 {%- if cookiecutter.placement == 'embedded' %}
 
 If you open Claude at the strategy's root, add the `LOG.md` hook from
