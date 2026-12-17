@@ -359,7 +359,19 @@ def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
         assert "MONGODB_URI is not set" not in result.stderr
 
 
-@pytest.mark.parametrize("name", ["2024-momentum", "foo.bar", "class", "signal", "quant", "features"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "2024-momentum",
+        "foo.bar",
+        "class",
+        "signal",
+        "quant",
+        "features",
+        "holidays",
+        "scikit-learn",
+    ],
+)
 def test_names_that_cannot_be_a_package_are_rejected(tmp_path, name):
     with pytest.raises(FailedHookException):
         cookiecutter(
