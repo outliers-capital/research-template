@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // empty' | grep -qE '(^|/)LOG\\.md$' && { echo 'LOG.md is written by humans only (see METHOD.md).' >&2; exit 2; } || exit 0"
+            "command": "grep -qE '\"file_path\"[[:space:]]*:[[:space:]]*\"([^\"]*/)?LOG\\.md\"' && { echo 'LOG.md is written by humans only (see METHOD.md).' >&2; exit 2; } || exit 0"
           }
         ]
       }
