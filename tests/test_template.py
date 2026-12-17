@@ -258,6 +258,7 @@ def test_make_run_records_the_run(clone, make):
     info = run()
     assert (info["study"], info["experiment"]) == ("momentum", "001-demo")
     assert len(info["commit"]) == 40
+    assert info["finished_at"] >= info["started_at"]
     assert info["dirty"] is False
     # The first run wrote a report and a run record; that isn't a code change.
     assert (experiment / "reports" / "report.md").is_file()
@@ -266,6 +267,13 @@ def test_make_run_records_the_run(clone, make):
     (experiment / "config.toml").write_text("seed = 1\n")
     assert run()["dirty"] is True
     assert make("run", "E=002").returncode != 0
+
+    script.write_text(script.read_text().replace("    finish_run(paths)", "    raise ValueError"))
+    assert make("run", "E=001").returncode != 0
+    info = json.loads((experiment / "outputs" / "run.json").read_text())
+    assert info["config"] == {"seed": 1}
+    assert info["finished_at"] is None
+
 
 def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
     research = strategy / "research"
