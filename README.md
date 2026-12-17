@@ -43,7 +43,7 @@ Run it from the folder that contains your `quant/` checkout:
 
 ```bash
 cd ~/<path-to-your-repos-folder>
-uvx cookiecutter git@github.com:outliers-capital/research-template.git
+uvx --python 3.11 cookiecutter git@github.com:outliers-capital/research-template.git
 ```
 
 Keep the default `placement`, `standalone`. See the generated project's `README.md` for setup.
@@ -57,7 +57,7 @@ cookiecutter from that root:
 ```bash
 cd ~/<path-to-your-repos-folder>/<strategy>
 git switch main && git switch -c chore/research-template
-uvx cookiecutter git@github.com:outliers-capital/research-template.git
+uvx --python 3.11 cookiecutter git@github.com:outliers-capital/research-template.git
 # project_name: <strategy>, placement: embedded
 ```
 
