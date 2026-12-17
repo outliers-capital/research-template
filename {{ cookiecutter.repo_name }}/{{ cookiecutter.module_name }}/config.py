@@ -4,14 +4,15 @@ from pathlib import Path
 from dotenv import load_dotenv
 from loguru import logger
 
-# Searches for .env upward from this folder. Must run before quant.config is imported, because
-# it reads OUTLIERS_DATA_DIR on import.
-load_dotenv()
+PROJ_ROOT = Path(__file__).resolve().parents[1]
+ENV_FILE = PROJ_ROOT{% if cookiecutter.placement == 'embedded' %}.parent{% endif %} / ".env"
+
+# Must run before quant.config is imported, because it reads OUTLIERS_DATA_DIR on import.
+load_dotenv(ENV_FILE)
 
 from quant.config import DATA_CACHE_DIR
 
 # Paths
-PROJ_ROOT = Path(__file__).resolve().parents[1]
 logger.info(f"PROJ_ROOT path is: {PROJ_ROOT}")
 
 # Checkout of quant (see [tool.uv.sources] in pyproject.toml)
@@ -44,5 +45,4 @@ except ModuleNotFoundError:
     pass
 
 if not os.environ.get("MONGODB_URI"):
-    env_file = PROJ_ROOT{% if cookiecutter.placement == 'embedded' %}.parent{% endif %} / ".env"
-    logger.warning(f"MONGODB_URI is not set. Add it to {env_file} to read from MongoDB.")
+    logger.warning(f"MONGODB_URI is not set. Add it to {ENV_FILE} to read from MongoDB.")
