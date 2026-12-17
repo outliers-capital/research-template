@@ -169,12 +169,18 @@ def test_only_outputs_are_ignored(clone, make):
         ("/repo/CATALOG.md", False),
     ],
 )
-def test_claude_hook_blocks_edits_to_log(project, file_path, blocked):
+@pytest.mark.parametrize("separators", [(",", ":"), (", ", ": ")])
+def test_claude_hook_blocks_edits_to_log(project, tmp_path, file_path, blocked, separators):
+    only_grep = tmp_path / "bin"
+    only_grep.mkdir()
+    (only_grep / "grep").symlink_to(shutil.which("grep"))
     settings = json.loads((project / ".claude" / "settings.json").read_text())
     command = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    tool_input = {"file_path": file_path, "old_string": "LOG.md"}
     result = subprocess.run(
-        ["sh", "-c", command],
-        input=json.dumps({"tool_input": {"file_path": file_path}}),
+        [shutil.which("sh"), "-c", command],
+        input=json.dumps({"tool_input": tool_input}, separators=separators),
+        env={"PATH": str(only_grep)},
         capture_output=True,
         text=True,
     )
