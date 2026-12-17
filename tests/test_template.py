@@ -324,16 +324,18 @@ def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
     env = {k: v for k, v in os.environ.items() if k not in ("OUTLIERS_DATA_DIR", "MONGODB_URI")}
     env["PYTHONPATH"] = f"{quant.parent}{os.pathsep}{research}"
 
-    def run(first_import, cwd):
-        script = research / "show.py"
-        script.write_text(
+    def run(first_import, cwd, as_script=True):
+        code = (
             f"import {first_import}\nimport os\n"
             "from my_strategy_research.config import RAW_DATA_DIR\n"
             'print(RAW_DATA_DIR, os.environ.get("MONGODB_URI"))\n'
         )
+        script = research / "show.py"
+        script.write_text(code)
         return subprocess.run(
             ["uv", "run", "--no-project", "--python", "3.11"]
-            + ["--with", "loguru", "--with", "python-dotenv", "python", str(script)],
+            + ["--with", "loguru", "--with", "python-dotenv", "python"]
+            + ([str(script)] if as_script else ["-c", code]),
             cwd=cwd,
             env=env,
             capture_output=True,
@@ -346,12 +348,13 @@ def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
     assert f"Add it to {strategy / '.env'}" in result.stderr
 
     (strategy / ".env").write_text("OUTLIERS_DATA_DIR=/data\nMONGODB_URI=uri\n")
-    for first_import, cwd in (
-        ("quant", research),
-        ("quant", strategy),
-        ("my_strategy_research", tmp_path),
+    for first_import, cwd, as_script in (
+        ("quant", research, True),
+        ("quant", strategy, True),
+        ("my_strategy_research", tmp_path, True),
+        ("my_strategy_research", tmp_path, False),  # dotenv treats python -c like a REPL
     ):
-        result = run(first_import, cwd)
+        result = run(first_import, cwd, as_script)
         assert result.stdout.strip() == "/data/my-strategy uri"
         assert "MONGODB_URI is not set" not in result.stderr
 
@@ -373,8 +376,31 @@ def test_generated_tests_pass(make):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_standalone_project_has_its_own_env(project):
+def test_standalone_project_has_its_own_env(project, tmp_path):
     assert "/my-test-project." in (project / ".env").read_text()
+
+    standalone = tmp_path / "my-test-project"
+    shutil.copytree(project, standalone)
+    (standalone / ".env").write_text("OUTLIERS_DATA_DIR=/data\n")
+    quant = tmp_path / "stubs" / "quant"
+    quant.mkdir(parents=True)
+    (quant / "__init__.py").touch()
+    (quant / "config.py").write_text(
+        'import os\nfrom pathlib import Path\n\nDATA_CACHE_DIR = Path(os.environ["OUTLIERS_DATA_DIR"])\n'
+    )
+    env = {k: v for k, v in os.environ.items() if k != "OUTLIERS_DATA_DIR"}
+    env["PYTHONPATH"] = f"{quant.parent}{os.pathsep}{standalone}"
+    result = subprocess.run(
+        ["uv", "run", "--no-project", "--python", "3.11"]
+        + ["--with", "loguru", "--with", "python-dotenv", "python", "-c"]
+        + ["from my_test_project.config import RAW_DATA_DIR; print(RAW_DATA_DIR)"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "/data/my-test-project"
 
 
 def test_no_unrendered_jinja(project):
