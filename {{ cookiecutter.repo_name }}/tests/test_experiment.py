@@ -48,8 +48,11 @@ def _commit_all(repo):
 
 
 def test_git_state(tmp_path):
-    repo = tmp_path / "repo"
-    study = repo / "studies" / "momentum"
+    # The project is a subfolder of the git repo, as when it is embedded in a strategy.
+    repo = tmp_path / "strategy"
+    project = repo / "research"
+    strategy_code = repo / "src" / "strategy.py"
+    study = project / "studies" / "momentum"
     experiment = study / "experiments" / "001-demo"
     code = [study / "IDEA.md", experiment / "run.py", experiment / "config.toml"]
     not_code = [
@@ -60,27 +63,33 @@ def test_git_state(tmp_path):
         experiment / "outputs" / "result.csv",
     ]
     experiment.mkdir(parents=True)
-    for path in code:
+    strategy_code.parent.mkdir()
+    for path in [*code, strategy_code]:
         path.write_text("v1")
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
     _commit_all(repo)
 
-    assert len(_git(repo, "rev-parse", "HEAD")) == 40
-    assert _is_dirty(repo, *_NOT_CODE) is False
+    assert len(_git(project, "rev-parse", "HEAD")) == 40
+    assert _is_dirty(project, *_NOT_CODE) is False
 
     # What runs write and the notebook don't count, whether new or modified.
     for version in ("v1", "v2"):
         for path in not_code:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(version)
-        assert _is_dirty(repo) is True
-        assert _is_dirty(repo, *_NOT_CODE) is False
+        assert _is_dirty(project) is True
+        assert _is_dirty(project, *_NOT_CODE) is False
         _commit_all(repo)
 
-    # Anything else does.
-    for path in [*code, experiment / "helper.py", repo / "new.py"]:
+    # Nor do untracked files outside the project.
+    (repo / "stray.py").write_text("v1")
+    assert _is_dirty(project, *_NOT_CODE) is False
+    _commit_all(repo)
+
+    # Anything else does, including tracked files outside the project.
+    for path in [*code, experiment / "helper.py", project / "new.py", strategy_code]:
         path.write_text("changed")
-        assert _is_dirty(repo, *_NOT_CODE) is True, path
+        assert _is_dirty(project, *_NOT_CODE) is True, path
         _commit_all(repo)
 
     # Unknown, rather than clean, when there is no checkout.

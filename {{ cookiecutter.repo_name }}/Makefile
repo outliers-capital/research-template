@@ -2,7 +2,6 @@
 # GLOBALS                                                                       #
 #################################################################################
 
-PROJECT_NAME = {{ cookiecutter.repo_name }}
 MODULE_NAME = {{ cookiecutter.module_name }}
 PYTHON_VERSION = 3.11
 
@@ -20,13 +19,13 @@ create_environment:
 	@echo ">>> New uv virtual environment created. Activate with:"
 	@echo ">>> source ./.venv/bin/activate"
 
-## Install Python dependencies (builds ../quant from source)
+## Install Python dependencies (builds quant from source)
 .PHONY: requirements
 requirements:
 	uv sync --no-install-package quant
 	uv sync
 
-## Rebuild ../quant (after a git pull touching cpp/, or after adding/moving modules)
+## Rebuild quant (after a git pull touching cpp/, or after adding/moving modules)
 .PHONY: rebuild_quant
 rebuild_quant:
 	uv sync --reinstall-package quant

@@ -71,14 +71,26 @@ def _git(repo: Path, *args: str) -> str | None:
     return out.stdout.strip()
 
 
-def _is_dirty(repo: Path, *pathspecs: str) -> bool | None:
-    """Whether `repo` has uncommitted changes, or None if git can't tell."""
-    status = _git(repo, "status", "--porcelain", "--untracked-files=all", "--", ".", *pathspecs)
-    return None if status is None else bool(status)
+def _is_dirty(folder: Path, *exclude: str) -> bool | None:
+    """Whether there are uncommitted changes, or None if git can't tell.
+
+    Changes to tracked files count in the whole repo that holds `folder`; untracked files,
+    only inside `folder`. The `exclude` pathspecs are relative to `folder`.
+    """
+    tracked = _git(folder, "status", "--porcelain", "--untracked-files=no", "--", ":/", *exclude)
+    untracked = _git(folder, "ls-files", "--others", "--exclude-standard", "--", ".", *exclude)
+    if tracked is None or untracked is None:
+        return None
+    return bool(tracked or untracked)
 
 
 def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
-    """Write ``outputs/run.json``: when it ran, the config, and the state of this repo and quant."""
+    """Write ``outputs/run.json``: when it ran, the config, and the state of this repo and quant.
+
+    ``dirty`` is true if any tracked file of the git repo has uncommitted changes, also outside
+    this project, or if the project has untracked files. ``reports/``, ``outputs/`` and
+    ``LOG.md`` don't count.
+    """
     info = {
         "study": paths.study,
         "experiment": paths.name,

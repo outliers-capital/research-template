@@ -2,7 +2,7 @@
 
 A minimal [cookiecutter](https://cookiecutter.readthedocs.io/) template for quant research at
 Outliers Capital. Generated projects depend on [`quant`](https://github.com/outliers-capital/quant)
-(expected as a sibling checkout), use uv and ruff, and follow quant's data-cache convention.
+(cloned next to the repo), use uv and ruff, and follow quant's data-cache convention.
 
 A repo holds one or more **studies**. Each study is one question, in `studies/<study>/`, with
 its `IDEA.md`, a human-only `LOG.md` and numbered `experiments/NNN-name/` folders, each with
@@ -10,12 +10,15 @@ a tracked `reports/` and a git-ignored `outputs/` (except its `run.json`). `METH
 `GLOSSARY.md` and `ARCHIVE.md` are shared by all studies. See the generated `README.md` for
 the full layout.
 
+A project can be **standalone** (its own repo) or **embedded** (the `research/` folder of a
+strategy repo). The layout is the same.
+
 Forked from [cookiecutter-data-science](https://github.com/drivendataorg/cookiecutter-data-science)
 by DrivenData and cut down to the essentials. Original license (MIT) preserved in `LICENSE`.
 
 ## Usage
 
-### On GitHub (recommended)
+### On GitHub (recommended for a standalone project)
 
 1. Click **Use this template** → **Create a new repository** in `outliers-capital`. The repo
    name becomes the project name. The description is used too.
@@ -41,10 +44,39 @@ cd ~/<path-to-your-repos-folder>
 uvx cookiecutter git@github.com:outliers-capital/research-template.git
 ```
 
-See the generated project's `README.md` for setup. Pin a version with `--checkout <tag>`.
+Keep the default `placement`, `standalone`. See the generated project's `README.md` for setup.
+Pin a version with `--checkout <tag>`.
+
+### Inside a strategy repo
+
+The strategy repo must be cloned next to `quant/` and have no `research/` at its root. Run
+cookiecutter from that root:
+
+```bash
+cd ~/<path-to-your-repos-folder>/<strategy>
+git switch main && git switch -c chore/research-template
+uvx cookiecutter git@github.com:outliers-capital/research-template.git
+# project_name: <strategy>, placement: embedded
+```
+
+This creates `research/`, with its own environment, and writes nothing outside it. For a strategy
+called `My Strategy`, the package is `my_strategy_research` and raw data goes to
+`~/Documents/Outliers/data/my-strategy`. Then follow the setup in `research/README.md`.
+
+- **Existing `research/` folder:** cookiecutter stops rather than overwrite it. Ignored or
+  untracked files from another branch survive a `git switch`, so check that the folder is gone
+  first, or use a clean worktree next to `quant/`.
+- **`LOG.md` hook:** Claude Code reads the settings of the folder where the session starts, so
+  the hook in `research/.claude/settings.json` doesn't apply from the strategy's root. To have it
+  there too, add it to the `.claude/settings.json` at the root, keeping what that file already
+  has. It blocks edits to any file named `LOG.md`.
+- **Ignore rules:** the strategy's `.gitignore` also applies inside `research/`. Reports and
+  `run.json` are tracked anyway. If it hides anything else, such as `*.toml`, fix it there.
+- **Shared files:** studies on parallel branches will sometimes conflict in the index of
+  `README.md`, `ARCHIVE.md` and `GLOSSARY.md`. These are small, line-by-line conflicts.
 
 ## Developing the template
 
 ```bash
-make test   # generates a project into a temp dir and runs ruff + its tests
+make test   # generates projects into a temp dir and runs ruff + their tests
 ```

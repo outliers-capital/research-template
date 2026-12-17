@@ -1,7 +1,12 @@
 # Data
 /data/
 
-# Experiment outputs: ignored except the run record (track a result with `git add -f`)
+# Experiment reports are tracked. Outputs are ignored except the run record (track a result
+# with `git add -f`). The rules that start with ! also undo those of a parent .gitignore.
+# Keep this above the general rules, so that they still apply inside reports/.
+!/studies/*/experiments/*/reports/
+!/studies/*/experiments/*/reports/**
+!/studies/*/experiments/*/outputs/
 /studies/*/experiments/*/outputs/*
 !/studies/*/experiments/*/outputs/.gitkeep
 !/studies/*/experiments/*/outputs/run.json

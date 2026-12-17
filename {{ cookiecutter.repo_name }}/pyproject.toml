@@ -29,12 +29,12 @@ dev = [
 [tool.uv]
 no-build-isolation-package = ["quant"]
 
-# Sibling checkouts: this repo is expected to live next to quant/ (and friends).
+# Local checkouts: quant/ (and friends) are expected in the folder that holds the repos.
 [tool.uv.sources]
-quant = { path = "../quant", editable = true }
+quant = { path = "{{ cookiecutter.__repos }}/quant", editable = true }
 # To use features, uncomment this and add "features-research" to the dependencies above.
 # It shares nanobind types with quant, so also add it to no-build-isolation-package.
-# features-research = { path = "../features/research", editable = true }
+# features-research = { path = "{{ cookiecutter.__repos }}/features/research", editable = true }
 
 [tool.ruff]
 line-length = 99

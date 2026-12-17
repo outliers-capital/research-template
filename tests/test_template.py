@@ -1,6 +1,6 @@
 """Smoke tests: the template renders, and the generated project is well-formed.
 
-These do not install the generated project (that compiles ../quant). Its code and its own
+These do not install the generated project (that compiles quant). Its code and its own
 tests run against small stand-ins for quant and uv instead.
 """
 
@@ -51,8 +51,33 @@ def clone(project, tmp_path) -> Path:
 
 
 @pytest.fixture
+def strategy(tmp_path) -> Path:
+    """A strategy repo next to quant, with the template embedded in it and committed."""
+    repos = tmp_path / "repos"
+    for name in ("quant", "my-strategy"):
+        (repos / name).mkdir(parents=True)
+        (repos / name / ".gitignore").write_text("*.pdf\n*.html\nreports/\noutputs/\n")
+        git("init", "-q", cwd=repos / name)
+        git("add", "-A", cwd=repos / name)
+        git("commit", "-qm", f"init {name}", cwd=repos / name)
+    cookiecutter(
+        str(TEMPLATE_ROOT),
+        no_input=True,
+        output_dir=str(repos / "my-strategy"),
+        extra_context={"project_name": "My Strategy", "placement": "embedded"},
+    )
+    git("add", "-A", cwd=repos / "my-strategy")
+    git("commit", "-qm", "embed", cwd=repos / "my-strategy")
+    return repos / "my-strategy"
+
+
+@pytest.fixture
 def make(clone, tmp_path):
-    """Run make in the clone, with stand-ins for quant (not compiled) and uv (no sync)."""
+    return make_runner(clone, tmp_path)
+
+
+def make_runner(project, tmp_path):
+    """Run make in `project`, with stand-ins for quant (not compiled) and uv (no sync)."""
     quant = tmp_path / "stubs" / "quant"
     quant.mkdir(parents=True)
     (quant / "__init__.py").touch()
@@ -70,12 +95,12 @@ def make(clone, tmp_path):
     env = {
         **os.environ,
         "PATH": f"{uv.parent}{os.pathsep}{os.environ['PATH']}",
-        "PYTHONPATH": f"{quant.parent}{os.pathsep}{clone}",
+        "PYTHONPATH": f"{quant.parent}{os.pathsep}{project}",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
 
     def run(*args):
-        return subprocess.run(["make", *args], cwd=clone, env=env, capture_output=True, text=True)
+        return subprocess.run(["make", *args], cwd=project, env=env, capture_output=True, text=True)
 
     return run
 
@@ -262,6 +287,70 @@ def test_pyproject_is_valid_and_depends_on_sibling_quant(project):
     assert any(d.startswith("quant") for d in data["project"]["dependencies"])
     assert data["tool"]["uv"]["sources"]["quant"] == {"path": "../quant", "editable": True}
     assert data["tool"]["uv"]["no-build-isolation-package"] == ["quant"]
+
+
+def test_embedded_names_and_paths(strategy):
+    research = strategy / "research"
+    assert (research / "my_strategy_research" / "config.py").is_file()
+    config = (research / "my_strategy_research" / "config.py").read_text()
+    assert 'PROJECT_NAME = "my-strategy"' in config  # raw data: data/my-strategy
+    readme = (research / "README.md").read_text()
+    assert readme.startswith("# My Strategy research\n")
+    assert "data/my-strategy`" in readme
+    assert "`research/.env`" in readme
+    assert "/my-strategy." in (research / ".env").read_text()
+
+    data = tomllib.loads((research / "pyproject.toml").read_text())
+    assert data["project"]["name"] == "my_strategy_research"
+    quant = research / data["tool"]["uv"]["sources"]["quant"]["path"]
+    assert quant.resolve() == (strategy.parent / "quant").resolve()
+    test_no_unrendered_jinja(research)
+
+
+def test_embedded_run_and_ignore_rules(strategy, tmp_path):
+    research = strategy / "research"
+    make = make_runner(research, tmp_path)
+    assert make("study", "NAME=momentum").returncode == 0
+    assert make("experiment", "NAME=demo").returncode == 0
+    git("add", "-A", cwd=strategy)
+    git("commit", "-qm", "experiment", cwd=strategy)
+
+    result = make("run", "E=001")
+    assert result.returncode == 0, result.stdout + result.stderr
+    experiment = research / "studies" / "momentum" / "experiments" / "001-demo"
+    info = json.loads((experiment / "outputs" / "run.json").read_text())
+    assert info["dirty"] is False
+
+    def head(repo):
+        out = git("rev-parse", "HEAD", cwd=repo, capture_output=True, text=True)
+        return out.stdout.strip()
+
+    assert info["commit"] == head(strategy)
+    assert info["quant_commit"] == head(strategy.parent / "quant")
+
+    # Reports and the run record are tracked, whatever the strategy ignores.
+    for name in ("outputs/model.pkl", "reports/r.html", "reports/r.pdf", "reports/.DS_Store"):
+        (experiment / name).touch()
+    (experiment / "reports" / "figures").mkdir()
+    (experiment / "reports" / "figures" / "pnl.pdf").touch()
+    git("add", "-A", cwd=strategy)
+    staged = git("diff", "--cached", "--name-only", cwd=strategy, capture_output=True, text=True)
+    prefix = "research/studies/momentum/experiments/001-demo/"
+    assert staged.stdout.split() == [
+        prefix + name
+        for name in (
+            "outputs/run.json",
+            "reports/figures/pnl.pdf",
+            "reports/r.html",
+            "reports/r.pdf",
+        )
+    ]
+
+
+def test_embedded_project_passes_its_tests_and_ruff(strategy, tmp_path):
+    result = make_runner(strategy / "research", tmp_path)("test")
+    assert result.returncode == 0, result.stdout + result.stderr
+    test_generated_code_passes_ruff(strategy / "research")
 
 
 def test_generated_code_passes_ruff(project):
