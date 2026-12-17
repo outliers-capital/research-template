@@ -1,13 +1,13 @@
 # Plan: make the study the unit, and allow the template inside a strategy repo
 
-Status: the four decisions below were agreed on 2026-12-16. A reviewer agent then checked the plan against the repos, and its corrections are included. Step 1 (studies, standalone) is implemented in `673f7e9`; step 2 (embedding) is not started. `METHOD.md` was restructured afterwards, so its rule numbers and text quoted below are out of date. Delete this file once the change is merged.
+Status: the four decisions below were agreed on 2026-12-16. Step 1 (studies, standalone) is implemented in `673f7e9`. Step 2 (embedding) is not started. Delete this file once the change is merged.
 
 ## Goal
 
 1. A repo can hold many studies. A **study** is one question with its own hypothesis, splits, log and experiments.
-2. The same layout works in two places: as its own repo (**standalone**), or as a folder inside a strategy repo such as Oracle (**embedded**).
+2. The same layout works in two places: as its own repo (**standalone**), or as a folder inside a strategy repo (**embedded**).
 
-Only `research-template` changes. Nothing is written to Oracle.
+Only `research-template` changes. Nothing is written to any strategy repo. Oracle is the first one we expect to use, so it is the example below.
 
 ## Decisions (agreed)
 
@@ -15,12 +15,12 @@ Only `research-template` changes. Nothing is written to Oracle.
 |---|---|---|---|
 | 1 | Where do studies go in a strategy repo? | `research/studies/<study>/`, the same as standalone | `research/<study>/`, as Oracle's branches do today. One level less, but studies sit next to `tests/`, `data/` and the package |
 | 2 | Which documents belong to a study? | `IDEA.md` and `LOG.md` per study; `METHOD.md`, `GLOSSARY.md` and `ARCHIVE.md` shared | `ARCHIVE.md` per study too. Fewer merge conflicts, but no single place to see what was dropped |
-| 3 | How often can test data be used? | Once per study, with reuse across studies declared (text below) | Once per repo. Stricter, but a strategy repo would soon have no test data left |
-| 4 | Where does an embedded project's raw data go? | `~/Documents/Outliers/data/oracle`, so new day folders sit beside Oracle's `raw/`, `reports/` and `studies/` | `data/oracle/raw` |
+| 3 | How often can test data be used? | Once per study (rule 2 of `METHOD.md`). `IDEA.md` names other studies that used the same periods | Once per repo. Stricter, but a strategy repo would soon have no test data left |
+| 4 | Where does an embedded project's raw data go? | `~/Documents/Outliers/data/<strategy>`. For Oracle, new day folders sit beside its `raw/`, `reports/` and `studies/` | `data/<strategy>/raw` |
 
 ## Layout
 
-Standalone, in `my-research/`. Embedded, the same tree goes in `oracle/research/`.
+Standalone, in `my-research/`. Embedded, the same tree goes in `<strategy>/research/`.
 
 ```text
 ├── README.md              <- Setup, plus the index of studies
@@ -39,163 +39,109 @@ Standalone, in `my-research/`. Embedded, the same tree goes in `oracle/research/
 │       ├── IDEA.md
 │       ├── LOG.md
 │       └── experiments/
-│           └── 001-name/  <- run.py, config.toml, reports/, outputs/ (as today)
+│           └── 001-name/  <- run.py, config.toml, reports/, outputs/
 ├── tests/
 └── <package>/             <- Code shared by experiments
 ```
 
-- The two templates get their own folder. With `studies/_template/experiments/_template/`, every new study would carry a copy of the experiment template.
-- A new project starts with no studies. The first step is `make study NAME=...`.
-- Experiment numbers restart at 001 in each study, so parallel branches don't compete for numbers. Shared documents therefore write `max-exposure/001`, not `001`.
-- `studies/` and `templates/study/experiments/` need a `.gitkeep`. Git doesn't store empty folders, so a clone would lose them.
+## Step 1: studies, standalone (done)
 
-## Commands
+- The layout above, with `make study`, `make experiment` and `make run`. `STUDY` can be left out when there is only one study.
+- `run.json` records the study. Changes to `reports/`, `outputs/` and `LOG.md` don't make a run dirty.
+- The documents, the index of studies in `README.md`, and tests that run the generated code with stand-ins for `quant` and `uv`.
 
-```bash
-make study NAME=max-exposure                       # creates studies/max-exposure
-make experiment STUDY=max-exposure NAME=lot-depth  # creates .../experiments/001-lot-depth
-make run STUDY=max-exposure E=001
-```
+## Step 2: embedding
 
-- `STUDY` can be left out when the repo has exactly one study. With several, the command stops and lists them.
-- With no studies, `make experiment` and `make run` stop and point to `make study`.
-- `make study` accepts lowercase names with hyphens that start with a letter. It refuses names that already exist, that git would ignore (`build`, `dist`, `env`) or that match a package module (`config`, `dataset`, `experiment`).
-- It ends with a reminder to add a row to the index and fill in the title of `IDEA.md`.
-- The Makefile sets `SHELL := /bin/bash`. This fixes an existing bug: under `dash`, the default shell on Ubuntu, `make experiment` fails to compute the number, creates `experiments/-name` and still reports success.
+It works for any strategy repo that is cloned next to `quant` and has no `research/` at its root. `METHOD.md` is the same in both placements and needs no change.
 
-## Document changes
+### Placement and names
 
-### Generated README.md
+Cookiecutter gets one new question, `placement`: `standalone` (default) or `embedded`. The *slug* is `project_name` in lowercase with hyphens. Embedded, `project_name` is the strategy's name.
 
-An index of studies replaces the single `**Status:**` line:
+| | Standalone | Embedded | Embedded in Oracle |
+|---|---|---|---|
+| Folder | slug | `research` (editable when prompted) | `research/` |
+| Package | slug with underscores | the same plus `_research` | `oracle_research` |
+| `quant` | `../quant` | `../../quant` | `../../quant` |
+| Raw data | `data/<slug>` | `data/<slug>` | `data/oracle` |
 
-```markdown
-| Study | Question | Status | Exploration period | Test period |
-|-------|----------|--------|--------------------|-------------|
-```
+`placement` is asked before the folder name, with `standalone` first. The GitHub "Use this template" flow takes the first option, so it stays standalone.
 
-These sections also change. Those marked * depend on the placement:
+Two hidden variables in `cookiecutter.json` keep conditions out of the code and config files: `__slug`, and `__repos`, the path to the folder that holds the repos (`..` or `../..`).
 
-- "Start here", the experiment commands and the code layout
-- Setup*: folder tree, `../quant` and the sibling repos line
-- Data*: raw data folder
-- `LOG.md` protection*: embedded only, see below
-- `.env`*: it is found when commands run from the project folder, as `make` does, and not from Oracle's root
-
-### METHOD.md
-
-The process and good practices stay as they are. New text under the introduction:
-
-> Work is organized in **studies**. A study is one question, with its own `IDEA.md`, `LOG.md` and experiments in `studies/<name>/`. Below, `IDEA.md` and `LOG.md` mean those of the study.
-
-Rule 4 becomes:
-
-> **Test data counts as test data only once per study.** After you've seen a result on it, it is exploration data for that study, and the next test needs unseen data. Tests written down together can share one look; the report says how many there were. A period is not unseen if the study's idea came from results on it, exploratory or not, even in another study. If another study already used the period, to explore or to test, `IDEA.md` and the report say so.
-
-Rule 6 says `make run STUDY=... E=NNN`.
-
-Conventions:
-
-- "One folder per experiment" becomes `studies/<study>/experiments/NNN-name/`.
-- New: **the index in `README.md` is current.** Each study has a row with its question, status, and exploration and test periods.
-- New: **studies never import from each other.** Code shared within one study goes in a package module named after it (`<package>/max_exposure.py`). Code shared by several studies goes in a general module.
-- New: **datasets used by one study are saved under its name**, for example `save_intermediate(df, "max-exposure/panel")`. `dataset.py` already supports this.
-
-### Other documents
-
-- **IDEA.md, LOG.md:** move to `templates/study/`. The title of `IDEA.md` becomes `# <Study name>`, filled in by the researcher. "Data & splits" also asks which other studies used the same periods.
-- **ARCHIVE.md, GLOSSARY.md:** entries name the study they come from. "Specific to this idea" becomes "specific to this project".
-- **CLAUDE.md:** new paths, and "read the `IDEA.md` of the study you are working on".
-- **Root README:** replaces "One repo per research idea", and explains how to embed the template.
-
-## Code changes
+### Code changes
 
 | File | Change |
 |---|---|
-| `cookiecutter.json` | New `placement` question and the naming rules below |
-| `config.py` | `STUDIES_DIR` replaces `EXPERIMENTS_DIR`. `QUANT_ROOT` depends on the placement. `PROJECT_NAME` is the name of the raw data folder |
-| `experiment.py` | `ExperimentPaths` gets `study`, the folder above `experiments/` (`None` if there isn't one), and `run.json` records it. New "dirty" rule, below. `_IGNORE_RUN_RECORDS` is replaced by patterns for `reports/`, `outputs/` and `LOG.md` in every study |
-| `.gitignore` | `outputs/` rules move to `/studies/*/experiments/*/outputs/`. Reports are explicitly kept, in a rule placed next to these, so later rules such as `.DS_Store` still apply |
-| `Makefile` | `make study`, and `STUDY=` in `make experiment` and `make run` |
-| `pyproject.toml` | `quant` path depends on the placement; ruff covers `studies/` and `templates/` |
-| Comments and docstrings | Old paths in `config.py`, `experiment.py`, `run.py`, the Makefile and `ARCHIVE.md` |
-| `tests/` (both levels) | Updated for the new paths, plus the checks below |
+| `cookiecutter.json` | `placement`, the hidden variables and the naming rules above |
+| `config.py` | `QUANT_ROOT` uses `__repos`. `PROJECT_NAME`, the raw data folder, is the slug and no longer the folder name |
+| `.env` | The raw data path in its comment uses the slug |
+| `pyproject.toml` | The `quant` path and the commented `features-research` path use `__repos`. The comment "this repo is expected to live next to quant/" no longer assumes standalone |
+| `experiment.py` | The dirty check below |
+| `.gitignore` | The ignore rules below |
+| `Makefile` | Comments say `quant`, not `../quant`. Delete `PROJECT_NAME`, which nothing uses |
+| `tests/` (both levels) | The checks at the end |
 
-Two of these fix problems that only appear when embedded. I reproduced both in a scratch repo:
+**Dirty check.** Today it only looks inside the project folder, so `run.json` would say "clean" with strategy code modified. New rule: a run is dirty if any tracked file in the git repo changed, or if there are untracked files inside the project folder. `reports/`, `outputs/` and `LOG.md` still don't count.
 
-- **Uncommitted changes in Java are missed.** The current check only looks inside its own folder, so `run.json` would say "clean" with strategy code modified. New rule: a run is dirty if any tracked file in the git repo changed, or if there are untracked files inside the project folder. Files that can't change a result don't count: the `reports/` and `outputs/` of any experiment, and `LOG.md`. `IDEA.md` does count, since the hypothesis should be committed before a test. Today only `run.json` is excluded, so a run that writes a report, or rewrites a result tracked with `git add -f`, marks the next run dirty with no code change. Untracked files elsewhere in Oracle are ignored; otherwise one stray file would make every run dirty. The cost is that a new Java file not yet added to git isn't noticed.
-- **PDF reports would be ignored.** Oracle's `.gitignore` has `*.pdf`. Adding `!/studies/*/experiments/*/reports/**` to the research `.gitignore` overrides it.
+- Untracked files elsewhere in the strategy repo are ignored; otherwise one stray file would make every run dirty. The cost is that a new source file not yet added to git isn't noticed.
+- An uncommitted edit to any other tracked file, such as the strategy's docs or the index in `README.md`, does make the run dirty.
 
-I'd also fix the two commented hints in `pyproject.toml`, which don't work today:
+**Ignore rules.** The strategy's `.gitignore` also applies inside `research/`. Oracle's has `*.pdf`, which would hide PDF reports. The `outputs/` block of the research `.gitignore` becomes:
 
-- `features`: the package is called `features-research` and lives in `../features/research` (`../../features/research` when embedded). The dependency, the source and the `no-build-isolation-package` entry all need that name.
-- `oracle`: removed. The repo has no `pyproject.toml` at its root, so it can't be installed.
-
-## Embedding in a strategy repo
-
-Cookiecutter gets one new question, `placement`: `standalone` (default) or `embedded`.
-
-| | Standalone | Embedded, `project_name=oracle` |
-|---|---|---|
-| Folder | `my-research/` | `research/` (editable when prompted) |
-| Package | `my_research` | `oracle_research` |
-| `quant` | `../quant` | `../../quant` |
-| Raw data | `data/my-research` | `data/oracle` |
-
-Naming rules, where the *slug* is `project_name` in lowercase with hyphens:
-
-- **Standalone:** folder = slug, package = slug with underscores, raw data = slug. Same as today.
-- **Embedded:** folder = `research`, package = slug with underscores plus `_research`, raw data = slug.
-- `placement` is asked before the folder name, with `standalone` listed first so the GitHub flow keeps using it.
-
-The GitHub "Use this template" flow stays standalone only. To embed:
-
-```bash
-cd ~/<repos>/oracle
-git switch main && git switch -c chore/research-template
-uvx cookiecutter git@github.com:outliers-capital/research-template.git
-# project_name: oracle, placement: embedded
+```gitignore
+!/studies/*/experiments/*/reports/
+!/studies/*/experiments/*/reports/**
+!/studies/*/experiments/*/outputs/
+/studies/*/experiments/*/outputs/*
+!/studies/*/experiments/*/outputs/.gitkeep
+!/studies/*/experiments/*/outputs/run.json
 ```
 
-- **Existing `research/` folder:** cookiecutter stops rather than overwrite it. Oracle's `main` has no `research/`, but ignored or untracked files from a study branch (such as `research/_cache`) survive the switch. Check that the folder is gone first, or use a clean worktree next to `quant`.
-- **`LOG.md` protection:** per the [Claude Code docs](https://code.claude.com/docs/en/settings), project settings are read from the folder where the session starts, and [aren't inherited from parent folders](https://code.claude.com/docs/en/large-codebases). The hook is therefore needed in both `research/.claude/` and Oracle's root `.claude/`. The template won't write outside `research/`, so the README gives the block to copy. The docs don't mention hooks in subfolders explicitly, so this gets one manual test. `research/CLAUDE.md` carries the written rule either way.
-- **Location of the checkout:** `quant` must be next to the Oracle checkout. A git worktree somewhere else would not find it, which is already true for standalone repos.
+It stays above the general rules, so `.DS_Store` is still ignored. It also keeps reports and `run.json` tracked if the strategy ignores `*.html`, `reports/` or `outputs/`. With the last two, the empty folders in `templates/experiment/` aren't committed, which is harmless because a run creates them. Anything else, such as a strategy that ignores `*.toml`, is fixed in that repo's `.gitignore`.
 
-### Existing Oracle studies
+### Document changes
 
-They stay in `research/<study>/` on their branches and keep working. Moving them is optional and separate. One conflict is certain: `research/spread-study` has its own `research/README.md` and `research/.gitignore`, which must be merged by hand, keeping its `_cache` and `output` ignore rules.
+- **Generated `README.md`:** the folder tree and the raw data folder follow the placement, and comments say `quant`, not `../quant`. Embedded, it adds that commands run from `research/`, where `.env` also lives, and one sentence about the hook: "If you open Claude at the strategy's root, copy the `LOG.md` hook from `research/.claude/settings.json` to the `.claude/settings.json` there."
+- **Generated `CLAUDE.md`:** "This is a quant research repo" becomes "This is a quant research project", in both placements.
+- **Root `README.md`:** how to embed, with the steps below.
 
-Studies on parallel branches will sometimes conflict in the shared files (the README index, `ARCHIVE.md`, `GLOSSARY.md`). These are small, line-by-line conflicts.
+### How to embed
 
-`features` already uses `research/` for an installable package, so embedding there needs another folder name and another package name: `features_research` would clash with the existing `features-research`.
+`master` still has the old template, so this branch must be merged first. Until then, add `--checkout minimal-quant-template`.
+
+```bash
+cd ~/<repos>/<strategy>
+git switch main && git switch -c chore/research-template
+uvx cookiecutter git@github.com:outliers-capital/research-template.git
+# project_name: <strategy>, placement: embedded
+```
+
+- **Existing `research/` folder:** cookiecutter stops rather than overwrite it. Ignored or untracked files from another branch survive the switch, so check that the folder is gone first, or use a clean worktree next to `quant`.
+- **`LOG.md` hook:** Claude Code reads the [project settings](https://code.claude.com/docs/en/settings) of the folder where the session starts, so the hook in `research/.claude/` doesn't apply from the strategy's root. The template won't write outside `research/`, so copying it is a manual step. `research/CLAUDE.md` carries the written rule either way.
+- **Shared files:** studies on parallel branches will sometimes conflict in the README index, `ARCHIVE.md` and `GLOSSARY.md`. These are small, line-by-line conflicts.
+
+### Notes for Oracle
+
+- `main` has no `research/`, but study branches do, and leftovers such as `research/_cache` can survive a switch.
+- Existing studies stay in `research/<study>/` on their branches and keep working. Moving them is optional and separate.
+- One conflict is certain: `research/spread-study` has its own `research/README.md` and `research/.gitignore`, which must be merged by hand, keeping its `_cache` and `output` ignore rules.
 
 ## Not included
 
-- Importing strategy code (such as `oracle/python/strategy.py`) from an experiment. It isn't a package, so studies would still have to add it to the path themselves.
+- Importing strategy code (such as `oracle/python/strategy.py`) from an experiment. Studies would still have to add it to the path themselves.
+- Embedding below the root of a repo, or several embedded projects in one repo.
 - Updating projects already generated from the template.
-- Migrating existing Oracle studies.
+- Migrating existing studies.
 
-## How it will be checked
+## How step 2 will be checked
 
-Every template test runs for both placements.
+The existing checks stay, and cover standalone and the GitHub script. New ones:
 
-Today these tests only render, lint and number experiments; they never run the generated code. They will also run the generated project's own tests, with a small stand-in for `quant` and for `uv`, so nothing is compiled. I tried this with `make run` and it works.
+1. **Dirty check:** the generated project's `test_git_state` is extended, with the project in a subfolder of its temporary git repo. A tracked change outside the project makes the run dirty, and so does an untracked file inside it. An untracked file outside does not, nor do changes to `LOG.md`, `reports/` or `outputs/`.
+2. **Names, paths and ignore rules:** one embedded project, generated inside a git repo that ignores `*.pdf`, with a strategy name that has a space. Folder, package, `quant` and raw data are right. PDF reports and `run.json` are tracked, and other outputs are not.
+3. **Generated project:** the embedded project's own tests and ruff pass.
 
-New checks:
+By hand, before merging: `make requirements` in an embedded project, on a machine with the compiler (and in a standalone one, if nobody has built one from this branch yet), and the `LOG.md` hook with Claude opened in `research/`.
 
-1. `make study`, `make experiment` and `make run` work with one study and with several, and fail clearly with none, or when `STUDY` is missing or wrong. Bad study names are refused.
-2. Embedded in a git repo that ignores `*.pdf`: PDF reports are tracked, `outputs/` is ignored, and `run.json` is tracked.
-3. Embedded: a tracked change outside `research/` makes the run dirty, and so does an untracked file inside it. An untracked file outside does not, nor do changes to the `LOG.md`, `reports/` or `outputs/` of any study. Running the same experiment twice, with a report and a force-added output, stays clean.
-4. `quant` and raw data paths are right for each placement.
-5. Embedding does not change any file outside `research/`.
-6. The GitHub initialization script still produces a standalone project.
-7. In a fresh `git clone` of a generated project, the commands work and every file of a new study and experiment can be tracked.
-
-By hand, before merging: `make requirements` once for each placement on a machine with the compiler, and the `LOG.md` hook with Claude opened at Oracle's root and in `research/`.
-
-## Order of work
-
-1. Studies, standalone only: layout, commands, documents and tests.
-2. Embedding: `placement`, paths, git fixes and tests.
-
-One commit each, so the first can be used without the second.
+Step 2 goes in one commit.
