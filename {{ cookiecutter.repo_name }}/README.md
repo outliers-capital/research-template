@@ -78,7 +78,7 @@ what that file already has.
 
 All data is git-ignored.
 
-- **raw:** `~/Documents/Outliers/data/{{ cookiecutter.__slug }}` (outside the repo; override the root with `OUTLIERS_DATA_DIR`)
+- **raw:** `~/Documents/Outliers/data/research/{{ cookiecutter.__slug }}` (outside the repo; override the root with `OUTLIERS_DATA_DIR`)
 - **intermediate:** `data/intermediate`
 - **processed:** `data/processed`
 

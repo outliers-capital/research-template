@@ -21,10 +21,10 @@ QUANT_ROOT = (PROJ_ROOT / "{{ cookiecutter.__repos }}" / "quant").resolve()
 # Names the raw data folder
 PROJECT_NAME = "{{ cookiecutter.__slug }}"
 
-# Raw (cached) data lives outside the repo, following the quant convention:
-# ~/Documents/Outliers/data/<research-project>
+# Raw (cached) data lives outside the repo: ~/Documents/Outliers/data/research/<research-project>
 # (the root can be moved with the OUTLIERS_DATA_DIR environment variable).
-RAW_DATA_DIR = DATA_CACHE_DIR / PROJECT_NAME
+# The research/ folder keeps project names from matching quant's shared caches.
+RAW_DATA_DIR = DATA_CACHE_DIR / "research" / PROJECT_NAME
 
 # Intermediate and processed data stay inside the repo (git-ignored).
 DATA_DIR = PROJ_ROOT / "data"

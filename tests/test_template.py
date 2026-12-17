@@ -344,7 +344,7 @@ def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
         )
 
     result = run("my_strategy_research", research)
-    assert result.stdout.strip() == "/default/my-strategy None"
+    assert result.stdout.strip() == "/default/research/my-strategy None"
     assert f"Add it to {strategy / '.env'}" in result.stderr
 
     (strategy / ".env").write_text("OUTLIERS_DATA_DIR=/data\nMONGODB_URI=uri\n")
@@ -355,7 +355,7 @@ def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
         ("my_strategy_research", tmp_path, False),  # dotenv treats python -c like a REPL
     ):
         result = run(first_import, cwd, as_script)
-        assert result.stdout.strip() == "/data/my-strategy uri"
+        assert result.stdout.strip() == "/data/research/my-strategy uri"
         assert "MONGODB_URI is not set" not in result.stderr
 
 
@@ -400,7 +400,7 @@ def test_standalone_project_has_its_own_env(project, tmp_path):
         text=True,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "/data/my-test-project"
+    assert result.stdout.strip() == "/data/research/my-test-project"
 
 
 def test_no_unrendered_jinja(project):
@@ -427,10 +427,10 @@ def test_embedded_names_and_paths(strategy):
     research = strategy / "research"
     assert (research / "my_strategy_research" / "config.py").is_file()
     config = (research / "my_strategy_research" / "config.py").read_text()
-    assert 'PROJECT_NAME = "my-strategy"' in config  # raw data: data/my-strategy
+    assert 'PROJECT_NAME = "my-strategy"' in config  # raw data: data/research/my-strategy
     readme = (research / "README.md").read_text()
     assert readme.startswith("# My Strategy research\n")
-    assert "data/my-strategy`" in readme
+    assert "data/research/my-strategy`" in readme
 
     data = tomllib.loads((research / "pyproject.toml").read_text())
     assert data["project"]["name"] == "my_strategy_research"
