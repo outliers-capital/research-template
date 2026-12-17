@@ -92,7 +92,7 @@ def make_runner(project, tmp_path):
     uv.write_text(
         "#!/bin/sh\nshift  # run\n"
         f'exec "{shutil.which("uv")}" run --no-project --python 3.11 '
-        '--with loguru --with pytest "$@"\n'
+        '--with loguru --with python-dotenv --with pytest "$@"\n'
     )
     uv.chmod(0o755)
     env = {
@@ -267,6 +267,52 @@ def test_make_run_records_the_run(clone, make):
     assert run()["dirty"] is True
     assert make("run", "E=002").returncode != 0
 
+def test_embedded_project_uses_the_strategy_env(strategy, tmp_path):
+    research = strategy / "research"
+    assert not (research / ".env").exists()
+    quant = tmp_path / "stubs" / "quant"
+    quant.mkdir(parents=True)
+    (quant / "__init__.py").write_text("from quant import config\n")
+    (quant / "config.py").write_text(
+        "import os\nfrom pathlib import Path\n\nfrom dotenv import find_dotenv, load_dotenv\n\n"
+        "load_dotenv(find_dotenv(usecwd=True))\n"
+        'DATA_CACHE_DIR = Path(os.environ.get("OUTLIERS_DATA_DIR", "/default"))\n'
+    )
+    env = {k: v for k, v in os.environ.items() if k not in ("OUTLIERS_DATA_DIR", "MONGODB_URI")}
+    env["PYTHONPATH"] = f"{quant.parent}{os.pathsep}{research}"
+
+    def run(first_import, cwd):
+        script = research / "show.py"
+        script.write_text(
+            f"import {first_import}\nimport os\n"
+            "from my_strategy_research.config import RAW_DATA_DIR\n"
+            'print(RAW_DATA_DIR, os.environ.get("MONGODB_URI"))\n'
+        )
+        return subprocess.run(
+            ["uv", "run", "--no-project", "--python", "3.11"]
+            + ["--with", "loguru", "--with", "python-dotenv", "python", str(script)],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    result = run("my_strategy_research", research)
+    assert result.stdout.strip() == "/default/my-strategy None"
+    assert f"Add it to {strategy / '.env'}" in result.stderr
+
+    (strategy / ".env").write_text("OUTLIERS_DATA_DIR=/data\nMONGODB_URI=uri\n")
+    for first_import, cwd in (
+        ("quant", research),
+        ("quant", strategy),
+        ("my_strategy_research", tmp_path),
+    ):
+        result = run(first_import, cwd)
+        assert result.stdout.strip() == "/data/my-strategy uri"
+        assert "MONGODB_URI is not set" not in result.stderr
+
+
 @pytest.mark.parametrize("name", ["2024-momentum", "foo.bar", "class", "signal", "quant", "features"])
 def test_names_that_cannot_be_a_package_are_rejected(tmp_path, name):
     with pytest.raises(FailedHookException):
@@ -282,6 +328,10 @@ def test_names_that_cannot_be_a_package_are_rejected(tmp_path, name):
 def test_generated_tests_pass(make):
     result = make("test")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_standalone_project_has_its_own_env(project):
+    assert "/my-test-project." in (project / ".env").read_text()
 
 
 def test_no_unrendered_jinja(project):
@@ -312,8 +362,6 @@ def test_embedded_names_and_paths(strategy):
     readme = (research / "README.md").read_text()
     assert readme.startswith("# My Strategy research\n")
     assert "data/my-strategy`" in readme
-    assert "`research/.env`" in readme
-    assert "/my-strategy." in (research / ".env").read_text()
 
     data = tomllib.loads((research / "pyproject.toml").read_text())
     assert data["project"]["name"] == "my_strategy_research"

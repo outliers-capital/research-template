@@ -36,7 +36,7 @@ repos/
     └── {{ cookiecutter.repo_name }}/
 ```
 
-Run all commands from `{{ cookiecutter.repo_name }}/`, where `.env` also lives.
+Run all commands from `{{ cookiecutter.repo_name }}/`.
 {%- else -%}
 This project expects [`quant`](https://github.com/outliers-capital/quant) to be cloned **next to it**:
 
@@ -54,14 +54,16 @@ make create_environment   # uv venv
 make requirements         # installs the dependencies, then builds quant from source
 ```
 
+{% if cookiecutter.placement == 'embedded' -%}
+This project uses the `.env` at the strategy's root. If it doesn't exist, or has no `MONGODB_URI`,
+add the line `MONGODB_URI=<uri>` (ask the dev lead). Check that the strategy's `.gitignore` covers
+`.env`.
+{%- else -%}
 Put your `MONGODB_URI` in `.env` (ask the dev lead).
-{%- if cookiecutter.placement == 'embedded' %} It is git-ignored: if you cloned the
-strategy repo, create `{{ cookiecutter.repo_name }}/.env` with the line `MONGODB_URI=<uri>`.
-
-After a `git pull`
-{%- else %} After a `git pull`
 {%- endif %}
-in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
+
+After a `git pull` in `quant` that touches `cpp/`, or after adding or moving modules there, run
+`make rebuild_quant`.
 
 To use `features` too, see the commented lines in `pyproject.toml`. `make requirements` and
 `make rebuild_quant` then build it as well. It doesn't compile on macOS: it needs GCC 13 or later.

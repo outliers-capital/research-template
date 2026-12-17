@@ -72,6 +72,8 @@ called `My Strategy`, the package is `my_strategy_research` and raw data goes to
   the hook in `research/.claude/settings.json` doesn't apply from the strategy's root. To have it
   there too, add it to the `.claude/settings.json` at the root, keeping what that file already
   has. It blocks edits to any file named `LOG.md`.
+- **`.env`:** research uses the one at the strategy's root, so both share the same `MONGODB_URI` and
+  `OUTLIERS_DATA_DIR`. The strategy's `.gitignore` must cover it.
 - **Ignore rules:** the strategy's `.gitignore` also applies inside `research/`. Reports and
   `run.json` are tracked anyway. If it hides anything else, such as `*.toml`, fix it there.
 - **Shared files:** studies on parallel branches will sometimes conflict in the index of
