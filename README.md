@@ -83,9 +83,10 @@ called `My Strategy`, the package is `my_strategy_research` and raw data goes to
 The name of the Python package comes from the project name: `My Strategy` becomes `my_strategy`, or
 `my_strategy_research` in an embedded project. A project name must start with a letter and have only
 unaccented letters, digits, spaces, `-` and `_`. Standalone projects can't be called `quant`,
-`features`, a Python keyword or the name of a standard library module, such as `signal`. Other names
-stop the generation with an error. On GitHub, the workflow fails and opens no PR: rename the repo and
-run the workflow again from the **Actions** tab.
+`features`, a Python keyword, or the name of a standard library module, such as `signal`, or of a
+direct dependency of `quant` or the template, such as `holidays`. Other names stop the generation
+with an error. On GitHub, the workflow fails and opens no PR: rename the repo and run the workflow
+again from the **Actions** tab.
 
 ## Developing the template
 
