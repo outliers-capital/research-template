@@ -29,13 +29,12 @@ Project names must follow the rules in [Project names](#project-names).
 3. Clone the repo next to your `quant/` checkout, then `cp .env.example .env` and follow the
    generated README.
 
-If the workflow didn't run, start it from the repo's **Actions** tab. Org settings that help:
+If the workflow didn't run, start it from the repo's **Actions** tab. It can open the PR only if the
+org setting *Allow GitHub Actions to create and approve pull requests* is on. Otherwise, it pushes the
+branch and prints a link to open the PR by hand.
 
-- *Allow GitHub Actions to create and approve pull requests*. Without it, the branch
-  is still pushed, but you open the PR yourself.
-- An org secret `TEMPLATE_INIT_TOKEN` (fine-grained token with contents, pull requests
-  and workflows: write). Without it, the template's workflows stay in the new repo
-  (they do nothing there) because the default token can't change workflow files.
+The template's workflows stay in the new repo, because the workflow's token can't change workflow
+files. They do nothing there, and you can delete them by hand.
 
 ### Locally with cookiecutter
 
