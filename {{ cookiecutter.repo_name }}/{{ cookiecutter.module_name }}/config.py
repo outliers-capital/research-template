@@ -9,10 +9,11 @@ from quant.config import DATA_CACHE_DIR
 PROJ_ROOT = Path(__file__).resolve().parents[1]
 logger.info(f"PROJ_ROOT path is: {PROJ_ROOT}")
 
-# Sibling checkout of quant (see [tool.uv.sources] in pyproject.toml)
-QUANT_ROOT = PROJ_ROOT.parent / "quant"
+# Checkout of quant (see [tool.uv.sources] in pyproject.toml)
+QUANT_ROOT = (PROJ_ROOT / "{{ cookiecutter.__repos }}" / "quant").resolve()
 
-PROJECT_NAME = "{{ cookiecutter.repo_name }}"
+# Names the raw data folder
+PROJECT_NAME = "{{ cookiecutter.__slug }}"
 
 # Raw (cached) data lives outside the repo, following the quant convention:
 # ~/Documents/Outliers/data/<research-project>

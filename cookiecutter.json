@@ -1,7 +1,10 @@
 {
     "project_name": "my-research",
-    "repo_name": "{{ cookiecutter.project_name.lower().replace(' ', '-').replace('_', '-') }}",
-    "module_name": "{{ cookiecutter.repo_name.replace('-', '_') }}",
+    "placement": ["standalone", "embedded"],
+    "__slug": "{{ cookiecutter.project_name.lower().replace(' ', '-').replace('_', '-') }}",
+    "__repos": "{{ '../..' if cookiecutter.placement == 'embedded' else '..' }}",
+    "repo_name": "{{ 'research' if cookiecutter.placement == 'embedded' else cookiecutter.__slug }}",
+    "module_name": "{{ cookiecutter.__slug.replace('-', '_') }}{{ '_research' if cookiecutter.placement == 'embedded' else '' }}",
     "author_name": "Your name",
     "description": "A short description of the research project."
 }

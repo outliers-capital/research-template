@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This is a quant research repo, organized in studies. Read `README.md` first, then
+This is a quant research project, organized in studies. Read `README.md` first, then
 `METHOD.md` (how we work) and the `IDEA.md` of the study you are working on.
 
 - Each study's `LOG.md` is written by humans only. Never edit, append to, or rewrite it.

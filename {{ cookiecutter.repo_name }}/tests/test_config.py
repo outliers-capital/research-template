@@ -1,4 +1,12 @@
+import tomllib
+
 from {{ cookiecutter.module_name }} import config
+
+
+def test_quant_root_is_where_pyproject_points():
+    pyproject = tomllib.loads((config.PROJ_ROOT / "pyproject.toml").read_text())
+    path = pyproject["tool"]["uv"]["sources"]["quant"]["path"]
+    assert config.QUANT_ROOT == (config.PROJ_ROOT / path).resolve()
 
 
 def test_raw_data_is_project_scoped_and_outside_repo():

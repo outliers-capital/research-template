@@ -1,4 +1,4 @@
-# {{ cookiecutter.project_name }}
+# {{ cookiecutter.project_name }}{% if cookiecutter.placement == 'embedded' %} research{% endif %}
 
 {{ cookiecutter.description }}
 
@@ -25,6 +25,19 @@ One row per study. Keep it current; details are in each study's `IDEA.md`.
 
 ## Setup
 
+{% if cookiecutter.placement == 'embedded' -%}
+This project lives inside a strategy repo, with its own environment. It expects
+[`quant`](https://github.com/outliers-capital/quant) to be cloned **next to the strategy repo**:
+
+```text
+repos/
+├── quant/
+└── <strategy repo>/
+    └── {{ cookiecutter.repo_name }}/
+```
+
+Run all commands from `{{ cookiecutter.repo_name }}/`, where `.env` also lives.
+{%- else -%}
 This project expects [`quant`](https://github.com/outliers-capital/quant) to be cloned **next to it**:
 
 ```text
@@ -32,24 +45,37 @@ repos/
 ├── quant/
 └── {{ cookiecutter.repo_name }}/
 ```
+{%- endif %}
 
 `quant` is a C++ extension and needs a compiler (Xcode CLT / clang on macOS). Then:
 
 ```bash
 make create_environment   # uv venv
-make requirements         # builds ../quant from source, then installs everything
+make requirements         # builds quant from source, then installs everything
 ```
 
-Put your `MONGODB_URI` in `.env` (ask the dev lead). After a `git pull`
+Put your `MONGODB_URI` in `.env` (ask the dev lead).
+{%- if cookiecutter.placement == 'embedded' %} It is git-ignored: if you cloned the
+strategy repo, create `{{ cookiecutter.repo_name }}/.env` with the line `MONGODB_URI=<uri>`.
+
+After a `git pull`
+{%- else %} After a `git pull`
+{%- endif %}
 in `quant` that touches `cpp/`, or after adding or moving modules there, run `make rebuild_quant`.
 
 To use `features` too, see the commented lines in `pyproject.toml`.
+{%- if cookiecutter.placement == 'embedded' %}
+
+If you open Claude at the strategy's root, add the `LOG.md` hook from
+`{{ cookiecutter.repo_name }}/.claude/settings.json` to the `.claude/settings.json` there, keeping
+what that file already has.
+{%- endif %}
 
 ## Data
 
 All data is git-ignored.
 
-- **raw:** `~/Documents/Outliers/data/{{ cookiecutter.repo_name }}` (outside the repo; override the root with `OUTLIERS_DATA_DIR`)
+- **raw:** `~/Documents/Outliers/data/{{ cookiecutter.__slug }}` (outside the repo; override the root with `OUTLIERS_DATA_DIR`)
 - **intermediate:** `data/intermediate`
 - **processed:** `data/processed`
 
