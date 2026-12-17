@@ -90,7 +90,8 @@ make experiment STUDY=momentum NAME=five-minute-bars  # creates .../experiments/
 make run STUDY=momentum E=001                         # runs .../experiments/001-*/run.py
 ```
 
-`STUDY` can be left out while there is only one study.
+`STUDY` can be left out while there is only one study. If several experiments share a number, pass
+the full folder name: `E=001-five-minute-bars`.
 
 See `METHOD.md` for the conventions.
 

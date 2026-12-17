@@ -284,6 +284,38 @@ def test_make_run_records_the_run(clone, make):
     assert info["finished_at"] is None
 
 
+def test_make_run_tells_apart_experiments_with_the_same_number(clone, make):
+    make("study", "NAME=momentum")
+    make("experiment", "NAME=one")
+    experiments = clone / "studies" / "momentum" / "experiments"
+    for name in ("001-one-more", "001-two"):
+        shutil.copytree(experiments / "001-one", experiments / name)
+
+    def recorded():
+        return {p.parents[1].name for p in experiments.glob("*/outputs/run.json")}
+
+    result = make("run", "E=001")
+    assert result.returncode != 0
+    for name in ("001-one", "001-one-more", "001-two"):
+        assert f"studies/momentum/experiments/{name}/run.py\n" in result.stderr
+    assert recorded() == set()
+
+    for name, expected in (
+        ("001-one", {"001-one"}),
+        ("001-two", {"001-one", "001-two"}),
+    ):
+        result = make("run", f"E={name}")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert recorded() == expected
+
+    shutil.rmtree(experiments / "001-one")
+    for missing in ("002", "001-one"):  # 001-one-more still exists
+        result = make("run", f"E={missing}")
+        assert result.returncode != 0
+        assert f"No experiment in momentum matches {missing}" in result.stderr
+    assert recorded() == {"001-two"}
+
+
 def test_run_is_dirty_when_git_ignores_its_code(strategy, tmp_path):
     research = strategy / "research"
     make = make_runner(research, tmp_path)
