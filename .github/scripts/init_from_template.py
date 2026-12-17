@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["cookiecutter"]
+# dependencies = ["cookiecutter==2.7.1"]
 # ///
 """Turn a repo created with GitHub's "Use this template" into a rendered project.
 

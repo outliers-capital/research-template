@@ -26,17 +26,20 @@ jobs:
     env:
       BRANCH: initialize
       BASE: ${{ github.event.repository.default_branch }}
-      GH_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
       HAS_INIT_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
-          token: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Check whether the repo still needs initializing
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Without credentials, ls-remote fails in a private repo, as if there were no branch.
+          gh auth setup-git
           if [ ! -f cookiecutter.json ]; then
             echo "Already initialized (no cookiecutter.json); nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -49,7 +52,7 @@ jobs:
 
       - name: Set up uv
         if: steps.check.outputs.skip == 'false'
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
 
       - name: Render the template
         if: steps.check.outputs.skip == 'false'
@@ -64,9 +67,13 @@ jobs:
             --repo-name "$REPO_NAME" --description "$DESCRIPTION" --author "$AUTHOR" \
             "${keep[@]}"
 
+      # The only step that gets TEMPLATE_INIT_TOKEN: the earlier ones run third-party code.
       - name: Push the branch and open a PR
         if: steps.check.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
         run: |
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
