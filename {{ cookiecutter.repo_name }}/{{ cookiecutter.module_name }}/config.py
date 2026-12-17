@@ -1,8 +1,13 @@
+import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from loguru import logger
 
-# Importing quant.config also loads the project's .env (MONGODB_URI, OUTLIERS_DATA_DIR)
+# Searches for .env upward from this folder. Must run before quant.config is imported, because
+# it reads OUTLIERS_DATA_DIR on import.
+load_dotenv()
+
 from quant.config import DATA_CACHE_DIR
 
 # Paths
@@ -37,3 +42,7 @@ try:
     logger.add(lambda msg: tqdm.write(msg, end=""), colorize=True)
 except ModuleNotFoundError:
     pass
+
+if not os.environ.get("MONGODB_URI"):
+    env_file = PROJ_ROOT{% if cookiecutter.placement == 'embedded' %}.parent{% endif %} / ".env"
+    logger.warning(f"MONGODB_URI is not set. Add it to {env_file} to read from MongoDB.")
