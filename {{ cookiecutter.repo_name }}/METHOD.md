@@ -4,7 +4,7 @@ How we do research here. The goal is **something we can trade with**: a predicti
 or insight that holds in unseen data and could improve a trading decision. A well-supported
 "no" is also a valuable outcome.
 
-- **Process**: the usual shape of a study, from a question to a decision. Adapt it to the idea.
+- **Process**: the usual shape of a *study*, from a question to a decision. Adapt it to the idea you are working on.
 - **Rules**: what makes a result trustworthy as evidence.
 - **Conventions**: where things go and how they are named.
 

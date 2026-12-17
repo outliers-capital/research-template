@@ -4,8 +4,7 @@
 
 ## Studies
 
-One row per study. Keep it current; details are in each study's `IDEA.md`, under "Where it
-stands".
+One row per study. Keep it current; details are in each study's `IDEA.md`.
 
 | Study | Question | Status | Exploration period | Test period |
 |-------|----------|--------|--------------------|-------------|
