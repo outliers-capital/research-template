@@ -20,6 +20,8 @@ dev = [
     # Needed to build quant without build isolation (see [tool.uv] below).
     "scikit-build-core>=0.10",
     "nanobind==2.14.0",
+    "cmake>=3.15",
+    "ninja",
     "pytest",
     "ruff",
 ]
@@ -34,6 +36,7 @@ no-build-isolation-package = ["quant"]
 quant = { path = "{{ cookiecutter.__repos }}/quant", editable = true }
 # To use features, uncomment this and add "features-research" to the dependencies above.
 # It shares nanobind types with quant, so also add it to no-build-isolation-package.
+# Then run `make requirements`.
 # features-research = { path = "{{ cookiecutter.__repos }}/features/research", editable = true }
 
 [tool.ruff]

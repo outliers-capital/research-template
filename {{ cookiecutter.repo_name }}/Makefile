@@ -19,16 +19,21 @@ create_environment:
 	@echo ">>> New uv virtual environment created. Activate with:"
 	@echo ">>> source ./.venv/bin/activate"
 
+# features-research, if the project uses it, compiles against the installed quant: it needs a
+# sync of its own, after quant's, and a rebuild whenever quant changes.
+
 ## Install Python dependencies (builds quant from source)
 .PHONY: requirements
 requirements:
-	uv sync --no-install-package quant
-	uv sync
+	uv sync --no-install-package quant --no-install-package features-research
+	uv sync --no-install-package features-research
+	uv sync --reinstall-package features-research
 
 ## Rebuild quant (after a git pull touching cpp/, or after adding/moving modules)
 .PHONY: rebuild_quant
 rebuild_quant:
-	uv sync --reinstall-package quant
+	uv sync --reinstall-package quant --no-install-package features-research
+	uv sync --reinstall-package features-research
 
 ## Delete all compiled Python files
 .PHONY: clean
