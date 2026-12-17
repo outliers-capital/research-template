@@ -12,9 +12,12 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from cookiecutter.exceptions import FailedHookException
 from cookiecutter.main import cookiecutter
 
 TEMPLATE_ROOT = Path(__file__).parents[1].resolve()
+AUTHOR = 'Test "T" \\ Author 🚀'
+DESCRIPTION = 'A "quoted" test \\ project 🚀'
 
 
 @pytest.fixture(scope="module")
@@ -26,8 +29,8 @@ def project(tmp_path_factory) -> Path:
         output_dir=str(out),
         extra_context={
             "project_name": "My Test Project",
-            "author_name": "Test Author",
-            "description": 'A "quoted" test project',
+            "author_name": AUTHOR,
+            "description": DESCRIPTION,
         },
     )
     return out / "my-test-project"
@@ -264,6 +267,17 @@ def test_make_run_records_the_run(clone, make):
     assert run()["dirty"] is True
     assert make("run", "E=002").returncode != 0
 
+@pytest.mark.parametrize("name", ["2024-momentum", "foo.bar", "class", "signal", "quant", "features"])
+def test_names_that_cannot_be_a_package_are_rejected(tmp_path, name):
+    with pytest.raises(FailedHookException):
+        cookiecutter(
+            str(TEMPLATE_ROOT),
+            no_input=True,
+            output_dir=str(tmp_path),
+            extra_context={"project_name": name},
+        )
+    assert not list(tmp_path.iterdir())
+
 
 def test_generated_tests_pass(make):
     result = make("test")
@@ -282,7 +296,8 @@ def test_no_unrendered_jinja(project):
 def test_pyproject_is_valid_and_depends_on_sibling_quant(project):
     data = tomllib.loads((project / "pyproject.toml").read_text())
     assert data["project"]["name"] == "my_test_project"
-    assert data["project"]["description"] == 'A "quoted" test project'
+    assert data["project"]["description"] == DESCRIPTION
+    assert data["project"]["authors"] == [{"name": AUTHOR}]
     assert data["project"]["requires-python"] == ">=3.11"
     assert any(d.startswith("quant") for d in data["project"]["dependencies"])
     assert data["tool"]["uv"]["sources"]["quant"] == {"path": "../quant", "editable": True}

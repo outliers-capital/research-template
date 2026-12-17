@@ -18,6 +18,8 @@ by DrivenData and cut down to the essentials. Original license (MIT) preserved i
 
 ## Usage
 
+Project names must follow the rules in [Project names](#project-names).
+
 ### On GitHub (recommended for a standalone project)
 
 1. Click **Use this template** → **Create a new repository** in `outliers-capital`. The repo
@@ -74,6 +76,15 @@ called `My Strategy`, the package is `my_strategy_research` and raw data goes to
   `run.json` are tracked anyway. If it hides anything else, such as `*.toml`, fix it there.
 - **Shared files:** studies on parallel branches will sometimes conflict in the index of
   `README.md`, `ARCHIVE.md` and `GLOSSARY.md`. These are small, line-by-line conflicts.
+
+### Project names
+
+The name of the Python package comes from the project name: `My Strategy` becomes `my_strategy`, or
+`my_strategy_research` in an embedded project. A project name must start with a letter and have only
+unaccented letters, digits, spaces, `-` and `_`. Standalone projects can't be called `quant`,
+`features`, a Python keyword or the name of a standard library module, such as `signal`. Other names
+stop the generation with an error. On GitHub, the workflow fails and opens no PR: rename the repo and
+run the workflow again from the **Actions** tab.
 
 ## Developing the template
 

@@ -3,11 +3,11 @@ requires = ["flit_core >=3.2,<4"]
 build-backend = "flit_core.buildapi"
 
 [project]
-name = {{ cookiecutter.module_name|tojson }}
+name = "{{ cookiecutter.module_name }}"
 version = "0.0.1"
-description = {{ cookiecutter.description|tojson }}
+description = "{{ cookiecutter.description | replace('\\', '\\\\') | replace('"', '\\"') }}"
 authors = [
-  { name = {{ cookiecutter.author_name|tojson }} },
+  { name = "{{ cookiecutter.author_name | replace('\\', '\\\\') | replace('"', '\\"') }}" },
 ]
 readme = "README.md"
 requires-python = ">=3.11"
