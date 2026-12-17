@@ -19,6 +19,11 @@ from cookiecutter.main import cookiecutter
 ENV_EXAMPLE_HEADER = "# Copy this file to .env and fill it in. .env is git-ignored.\n"
 
 
+def _literal(value: str) -> str:
+    """Return `value` marked so that cookiecutter copies it without rendering it."""
+    return "{% raw %}" + value + "{% endraw %}"
+
+
 def _clear(directory: Path, root: Path, keep: set[Path]) -> None:
     """Delete everything under `directory` except ``.git`` and the `keep` paths."""
     for child in directory.iterdir():
@@ -58,9 +63,9 @@ def init_project(
     repo_root = repo_root.resolve()
     context = {"project_name": repo_name}
     if description:
-        context["description"] = description
+        context["description"] = _literal(description)
     if author:
-        context["author_name"] = author
+        context["author_name"] = _literal(author)
 
     with tempfile.TemporaryDirectory() as tmp:
         generated = Path(

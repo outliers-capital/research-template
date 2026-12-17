@@ -97,6 +97,17 @@ def test_defaults_when_description_and_author_are_empty(template_repo):
     assert pyproject["project"]["description"]  # template default, not empty
 
 
+def test_description_and_author_are_copied_literally(template_repo):
+    description = 'uses {{ braces }}, {{ 7*7 }} and {% if %} 🚀'
+    init_from_template.init_project(
+        template_repo, "echoes-alpha", description=description, author="{{ jac }}"
+    )
+
+    project = tomllib.loads((template_repo / "pyproject.toml").read_text())["project"]
+    assert project["description"] == description
+    assert project["authors"] == [{"name": "{{ jac }}"}]
+
+
 def test_cli_as_the_workflow_calls_it(template_repo):
     result = subprocess.run(
         [
