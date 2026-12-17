@@ -105,14 +105,19 @@ experiment:
 	fi; \
 	cp -R templates/experiment "$$dir" && echo "Created $$dir"
 
-## Run an experiment by number: make run STUDY=name E=003
+## Run an experiment by number or folder name: make run STUDY=name E=003
 .PHONY: run
 run:
 	@if [ -z "$(E)" ]; then echo "Usage: make run STUDY=name E=003" >&2; exit 1; fi; \
 	$(find_study); \
-	set -- "studies/$$study/experiments/$(E)"-*/run.py; \
-	if [ "$$#" -ne 1 ] || [ ! -f "$$1" ]; then \
-		echo "No single experiment in $$study matches $(E)" >&2; exit 1; \
+	experiments="studies/$$study/experiments"; \
+	if [ -f "$$experiments/$(E)/run.py" ]; then set -- "$$experiments/$(E)/run.py"; \
+	elif [[ "$(E)" =~ ^[0-9]+$$ ]]; then set -- "$$experiments/$(E)"-*/run.py; \
+	else set --; fi; \
+	if [ ! -f "$$1" ]; then echo "No experiment in $$study matches $(E)" >&2; exit 1; fi; \
+	if [ "$$#" -ne 1 ]; then \
+		echo "Several experiments in $$study match $(E). Pass the full folder name as E:" >&2; \
+		printf '%s\n' "$$@" >&2; exit 1; \
 	fi; \
 	uv run python "$$1"
 
