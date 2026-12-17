@@ -25,6 +25,11 @@ def test_experiment_paths_creates_folders(tmp_path):
     # Idempotent: a second call keeps the existing folders.
     experiment_paths(root / "run.py")
 
+    nested = root / "steps" / "experiments" / "fit"
+    nested.mkdir(parents=True)
+    assert experiment_paths(nested / "fit.py") == paths
+    assert list(nested.iterdir()) == []
+
 
 def test_config_and_run_info(tmp_path):
     root = tmp_path / "002-demo"
