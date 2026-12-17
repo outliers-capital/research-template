@@ -6,6 +6,7 @@ from {{ cookiecutter.module_name }}.experiment import (
     _git,
     _is_dirty,
     experiment_paths,
+    finish_run,
     load_config,
     save_run_info,
 )
@@ -38,6 +39,12 @@ def test_config_and_run_info(tmp_path):
     assert info["experiment"] == "002-demo"
     assert info["study"] is None  # not inside studies/<study>/experiments/
     assert info["config"] == {"seed": 7}
+    assert info["finished_at"] is None
+
+    finish_run(paths)
+    finished = json.loads((paths.outputs / "run.json").read_text())
+    assert finished.pop("finished_at") >= info.pop("started_at")
+    assert finished.items() >= {k: v for k, v in info.items() if k != "finished_at"}.items()
     assert {"commit", "dirty", "quant_commit", "quant_dirty"} <= info.keys()
 
 

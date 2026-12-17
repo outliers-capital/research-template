@@ -90,11 +90,15 @@ def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
     ``dirty`` is true if any tracked file of the git repo has uncommitted changes, also outside
     this project, or if the project has untracked files. ``reports/``, ``outputs/`` and
     ``LOG.md`` don't count.
+
+    ``started_at`` and ``finished_at`` are in local time. ``finished_at`` is null until
+    `finish_run` is called.
     """
     info = {
         "study": paths.study,
         "experiment": paths.name,
         "started_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "finished_at": None,
         "commit": _git(PROJ_ROOT, "rev-parse", "HEAD"),
         "dirty": _is_dirty(PROJ_ROOT, *_NOT_CODE),
         "quant_commit": _git(QUANT_ROOT, "rev-parse", "HEAD"),
@@ -104,3 +108,14 @@ def save_run_info(paths: ExperimentPaths, config: dict[str, Any]) -> Path:
     path = paths.outputs / "run.json"
     path.write_text(json.dumps(info, indent=2, default=str) + "\n")
     return path
+
+
+def finish_run(paths: ExperimentPaths) -> None:
+    """Record in ``outputs/run.json`` that the run finished.
+
+    Call it at the end of the script, after `save_run_info`.
+    """
+    path = paths.outputs / "run.json"
+    info = json.loads(path.read_text())
+    info["finished_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+    path.write_text(json.dumps(info, indent=2) + "\n")

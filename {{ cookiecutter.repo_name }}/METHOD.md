@@ -92,7 +92,9 @@ data.
 - **Reports are tracked, outputs are not:** `reports/` explains the experiment and its
   results (Markdown, HTML, PDF). Everything else goes to `outputs/`; use `git add -f` to
   track a specific result. The exception is `outputs/run.json`, which is tracked: each run
-  records there its config and the commits of this repo and `quant`.
+  records there its config and the commits of this repo and `quant`. `run.py` ends with
+  `finish_run(paths)`, which fills in `finished_at`. While it is null, the run is in progress,
+  crashed or was interrupted, and its reports may be incomplete or from an earlier run.
 - **`LOG.md` is written by humans only.** AI agents read it but never edit it.
 - **Experiments and studies never import from each other:** code used by a second
   experiment moves into the package. If only one study uses it, it goes in a module named
