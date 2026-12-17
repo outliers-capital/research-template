@@ -2,11 +2,9 @@
 # renders the cookiecutter template and opens a PR with the generated project, so the
 # protected default branch only ever changes through a PR.
 #
-# Pushing a commit that changes .github/workflows needs a token with the `workflow`
-# scope, which the built-in GITHUB_TOKEN lacks. If the org secret TEMPLATE_INIT_TOKEN
-# is set (fine-grained PAT or app token: contents, pull requests and workflows: write),
-# the PR also removes the template's workflows. Otherwise they are kept; both are
-# no-ops outside the template repo and can be deleted by hand.
+# The job runs third-party code, so it uses only the built-in GITHUB_TOKEN, which covers just
+# this repo and expires when the job ends. That token can't change .github/workflows, so the
+# template's workflows stay in the new repo. They do nothing there and can be deleted by hand.
 name: Initialize from template
 
 on:
@@ -26,7 +24,6 @@ jobs:
     env:
       BRANCH: initialize
       BASE: ${{ github.event.repository.default_branch }}
-      HAS_INIT_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,17 +58,14 @@ jobs:
           DESCRIPTION: ${{ github.event.repository.description }}
           AUTHOR: ${{ github.actor }}
         run: |
-          keep=()
-          if [ "$HAS_INIT_TOKEN" != "true" ]; then keep=(--keep .github/workflows); fi
           uv run --script .github/scripts/init_from_template.py \
             --repo-name "$REPO_NAME" --description "$DESCRIPTION" --author "$AUTHOR" \
-            "${keep[@]}"
+            --keep .github/workflows
 
-      # The only step that gets TEMPLATE_INIT_TOKEN: the earlier ones run third-party code.
       - name: Push the branch and open a PR
         if: steps.check.outputs.skip == 'false'
         env:
-          GH_TOKEN: ${{ secrets.TEMPLATE_INIT_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh auth setup-git
           git config user.name "github-actions[bot]"
@@ -81,12 +75,9 @@ jobs:
           git commit -m "Initialize project from research-template"
           git push -u origin "$BRANCH"
 
-          note=""
-          if [ "$HAS_INIT_TOKEN" != "true" ]; then
-            note="
+          note="
 
           The template workflows in \`.github/workflows/\` were kept (the default token cannot change workflow files). They do nothing here; delete them whenever you like."
-          fi
           body="Generated from [research-template](https://github.com/outliers-capital/research-template).
 
           After merging, clone this repo next to your \`quant\` checkout, then:
