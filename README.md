@@ -24,14 +24,17 @@ Project names must follow the rules in [Project names](#project-names).
 
 1. Click **Use this template** → **Create a new repository** in `outliers-capital`. The repo
    name becomes the project name. The description is used too.
-2. The **Initialize from template** workflow renders the project and opens a PR
-   (`initialize` branch). Review it, especially `author_name`, and merge it.
+2. The **Initialize from template** workflow renders the project into an `initialize` branch
+   and opens a PR from it. Review the PR, especially `author_name`, and merge it.
+
+   If no PR appears, open it by hand at
+   `https://github.com/outliers-capital/<repo>/compare/master...initialize`. The workflow opens
+   the PR only if the org setting *Allow GitHub Actions to create and approve pull requests* is on.
+   When it is off, the run still succeeds, and its log prints the same link.
 3. Clone the repo next to your `quant/` checkout, then `cp .env.example .env` and follow the
    generated README.
 
-If the workflow didn't run, start it from the repo's **Actions** tab. It can open the PR only if the
-org setting *Allow GitHub Actions to create and approve pull requests* is on. Otherwise, it pushes the
-branch and prints a link to open the PR by hand.
+If the workflow didn't run, start it from the repo's **Actions** tab.
 
 The template's workflows stay in the new repo, because the workflow's token can't change workflow
 files. They do nothing there, and you can delete them by hand.
