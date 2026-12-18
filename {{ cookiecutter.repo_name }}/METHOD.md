@@ -1,23 +1,21 @@
 # Method
 
-How we do research here. The goal is **something we can trade with**: a prediction, signal
-or insight that holds in unseen data and could improve a trading decision. A well-supported
-"no" is also a valuable outcome.
+How we do research here. Work is organized in **studies**. A study is one research question,
+with its own `IDEA.md`, `LOG.md` and experiments in `studies/<name>/`.
 
-- **Process**: the usual shape of a *study*, from a question to a decision. Adapt it to the idea you are working on.
-- **Rules**: what makes a result trustworthy as evidence.
+- **Process**: the usual shape of a study, from a question to a decision. Adapt it to the idea you are working on.
+- **Rules**: what makes a result trustworthy as evidence. They apply once you want a result to count as evidence.
 - **Conventions**: where things go and how they are named.
-
-The rules apply once you want a result to count as evidence. Work is organized in **studies**. A study
-is one question, with its own `IDEA.md`, `LOG.md` and experiments in `studies/<name>/`.
 
 ## Process
 
-```text
-   frame ──▶ explore ── write down what you expect ──▶ test ──▶ decide
-                ▲                                        │
-                └─────── surprise, failure, new question ┘
-```
+A study aims for **something we can trade with**: a prediction, signal or insight that holds
+in unseen data and could improve a trading decision. A well-supported "no" is also a valuable
+outcome.
+
+    frame ──▶ explore ── write down what you expect ──▶ test ──▶ decide
+                 ▲                                        │
+                 └──── surprise, failure, new question ───┘
 
 This shape is a default. Use your judgement to skip, reorder or shrink any part. Iterate within
 exploration as much as you like. Each trip through `test` uses up test data, so go there when
@@ -32,16 +30,19 @@ you'll use. It can be rough.
 
 **Explore.** Where the idea and the hypothesis take shape. Aim for a **working
 definition**: a version of the idea you can measure.
+
 > Good ~~mathematicians~~ quants prove theorems. Great ones make conjectures. The greatest write
 > definitions.
 
 **Write down what you expect.** Before testing, complete the hypothesis and definitions in
-`IDEA.md`: what you expect to see, what result would make you drop the idea, and how you'll
-measure it. Stick your neck out.
+`IDEA.md`: what you expect to see, the success metric and how you'll measure it, and what
+result would make you drop the idea. When possible, set the minimum improvement in the success
+metric worth pursuing. Stick your neck out.
 
 **Test.** Run it on the test data, and compare against something, whatever makes sense for
 the study: a simpler baseline, a placebo (shuffled signal, fake event dates), a control group.
-Then mark the period as used in `IDEA.md`.
+Report all hypotheses tested together, not just the winner. Then mark the period as used in
+`IDEA.md`.
 
 **Decide.** Use it, go around again, or drop it. Judge it on the success metric in `IDEA.md`:
 an alpha on its predictive power, a full strategy on PnL after costs. Update "Where it stands"
@@ -55,9 +56,9 @@ Good practices to guide the process:
   step at a time.
 - **Build intuition.** Plot the data, and collect examples of the idea working *and*
   failing.
-- **Account for autocorrelation.** Market data has fewer independent observations than rows.
-  This matters wherever sample size or independence does: error bars, significance
-  tests, and train/test splits.
+- **Account for dependence.** Market observations are rarely independent: serial correlation,
+  overlapping horizons, shared market conditions, all affect effective sample size. Choose
+  statistical procedures accordingly.
 - **Think on paper.** `LOG.md` is your notebook: what you understand, your ideas, and what
   you'll do next. It can be rough. `IDEA.md`, `GLOSSARY.md` and the reports should let
   someone new follow the study.
@@ -66,18 +67,24 @@ Good practices to guide the process:
 
 ## Rules
 
-1. **Only tests are evidence.** In a test, what you expect is written in `IDEA.md` before you
-   see the result, and the data is unseen.
+1. **Only tests are evidence.** A test checks, on unseen data, a hypothesis written down in
+   `IDEA.md` before the run. Exploratory results inform hypotheses but do not count as
+   confirmatory evidence.
+
 2. **Test data is unseen only once per study.** Exploration never touches it. After you've
 seen a result on it, it is exploration data for that study, and the next test needs unseen
 data.
    - Tests written down together can share one look; the report says how many there were.
    - A period is not unseen if the study's idea came from results on it, even in another
-   study.
-3. **No lookahead.** Use point-in-time data only: nothing a model could not have known
-   at that moment.
+     study.
+
+3. **No lookahead.** Use point-in-time data only. Every feature, transformation, universe
+   definition and external data source must reflect what was available at prediction time.
+   Pay particular attention to revised data, overlapping labels and survivorship bias.
+
 4. **Every conclusion states its uncertainty:** an error bar, the spread across periods or
    instruments, or a comparison with a placebo.
+
 5. **Every conclusion can be traced and rerun.** `IDEA.md` and the reports say what was
    decided and why, and the results it rests on rerun with `make requirements` and
    `make run STUDY=name E=NNN`.
