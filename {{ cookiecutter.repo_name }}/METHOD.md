@@ -28,13 +28,11 @@ you'll use. It can be rough.
 - Set the test data aside before you explore. Split in time order by default. If you have
   enough history, keep a second test period in reserve.
 - Don't reinvent the wheel. See whether someone has already solved (part of) the problem.
-- Get data you can trust: check for gaps, duplicates, wrong
-  timestamps and outliers.
+- Check your data for gaps, duplicates, wrong timestamps and outliers.
 
 **Explore.** Where the idea and the hypothesis take shape. Aim for a **working
-definition**: a version of the idea you can measure. Until you have it, you don't yet
-know what you're testing.
-> Good mathematicians prove theorems. Great ones make conjectures. The greatest write
+definition**: a version of the idea you can measure.
+> Good ~~mathematicians~~ quants prove theorems. Great ones make conjectures. The greatest write
 > definitions.
 
 **Write down what you expect.** Before testing, complete the hypothesis and definitions in
@@ -50,13 +48,19 @@ an alpha on its predictive power, a full strategy on PnL after costs. Update "Wh
 in `IDEA.md`; dropped directions go in `ARCHIVE.md`.
 
 Good practices to guide the process:
-- Keep research sessions bounded. If the scope of the session starts growing, prioritize, and
-  defer tasks and ideas to a later session (use the log!).
-- Start with small samples and simple models. Add complexity incrementally.
-- Plot whenever you can. Collect examples of the idea working *and* failing.
-- Think on paper. `LOG.md` is your notebook: your understanding, ideas, and what you'll do
-  next. It can be rough. Shape it however suits you better. Feel free to write elsewhere.
 
+- **Keep sessions bounded.** When new questions and ideas keep coming up, write them in `LOG.md`
+  and come back to them in a later session.
+- **Start small and simple.** Use small samples and simple models, and add complexity one
+  step at a time.
+- **Build intuition.** Plot the data, and collect examples of the idea working *and*
+  failing.
+- **Account for autocorrelation.** Market data has fewer independent observations than rows.
+  This matters wherever sample size or independence does: error bars, significance
+  tests, and train/test splits.
+- **Think on paper.** `LOG.md` is your notebook: what you understand, your ideas, and what
+  you'll do next. It can be rough. `IDEA.md`, `GLOSSARY.md` and the reports should let
+  someone new follow the study.
 
   > If you're thinking without writing, you only think you're thinking. (Leslie Lamport)
 
@@ -72,12 +76,11 @@ data.
    study.
 3. **No lookahead.** Use point-in-time data only: nothing a model could not have known
    at that moment.
-4. **Report uncertainty.** Conclusions come with a sense of how far off they could be:
-   an error bar, the spread across periods or instruments, or a comparison with a placebo.
-   Be wary of narrow error bars: market data is autocorrelated.
-5. **The repo tells the story.** Someone new should be able to understand what was done and
-   why from `IDEA.md`, `GLOSSARY.md` and the reports, and rerun the results that the
-   conclusions rest on (`make requirements`, `make run STUDY=name E=NNN`).
+4. **Every conclusion states its uncertainty:** an error bar, the spread across periods or
+   instruments, or a comparison with a placebo.
+5. **Every conclusion can be traced and rerun.** `IDEA.md` and the reports say what was
+   decided and why, and the results it rests on rerun with `make requirements` and
+   `make run STUDY=name E=NNN`.
 
 ## Conventions
 
